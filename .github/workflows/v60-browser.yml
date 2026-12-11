@@ -20,3 +20,4 @@ jobs:
           for i in {1..15}; do curl -fsS http://127.0.0.1:8765/index.html > /dev/null && break; sleep 1; done
           node tests/v60-browser.mjs
           node tests/v64-history-browser.mjs
+          node tests/v65-intake-browser.mjs
