@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>ადმინისტრირება · GVANTSA PSYCHOLOGY</title><style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#123d32;color:#18352e;font:16px/1.6 system-ui,sans-serif;padding:20px}main{width:min(100%,440px);padding:32px;border-radius:16px;background:#f7f5ef;border:1px solid #b89959}h1{font-size:26px;line-height:1.3}small{letter-spacing:2px;color:#675521}label{display:block;margin:16px 0 5px;font-weight:600}input,button{width:100%;font:inherit;padding:12px;border-radius:7px;border:1px solid #8b9c92}button{margin-top:18px;background:#123d32;color:white;cursor:pointer}button:disabled{opacity:.5}a{color:#123d32}#status{min-height:48px} [hidden]{display:none!important}
-</style></head><body><main><small>GVANTSA PSYCHOLOGY · V2.0</small><h1>ადმინისტრირების ავტორიზაცია</h1><p>შესვლის საწყისი ტესტი. ამ გვერდზე კლიენტების ან ფინანსური ჩანაწერების წვდომა ჯერ არ არის ჩართული.</p>
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:8px 5px;border-bottom:1px solid #d1d8ce;overflow-wrap:anywhere}#dashboard-results{overflow:auto}#dashboard button{margin-top:8px}#dashboard{margin-top:20px}main{width:min(100%,650px)}</style></head><body><main><small>GVANTSA PSYCHOLOGY · V2.0</small><h1>ადმინისტრირების ავტორიზაცია</h1><p>შესვლის საწყისი ტესტი. ამ გვერდზე კლიენტების ან ფინანსური ჩანაწერების წვდომა ჯერ არ არის ჩართული.</p>
 <form id="login"><label for="email">ელფოსტა</label><input type="email" id="email" autocomplete="username" required><label for="password">პაროლი</label><input type="password" id="password" autocomplete="current-password" required><button id="submit" type="submit" disabled>შესვლა</button></form>
-<button id="logout" type="button" hidden>გასვლა</button><p id="status" role="status" aria-live="polite">ავტორიზაციის ჩატვირთვა…</p><a href="./index.html">მთავარ გვერდზე დაბრუნება</a></main>
+<button id="logout" type="button" hidden>გასვლა</button><p id="status" role="status" aria-live="polite">ავტორიზაციის ჩატვირთვა…</p><section id="dashboard" hidden><h2>მართვის პანელი</h2><p>მხოლოდ ნახვა. კონფიდენციალური საკონტაქტო მონაცემები არ გამოჩნდება.</p><button type="button" data-section="bookings">ჯავშნები</button><button type="button" data-section="services">მომსახურებები</button><button type="button" data-section="slots">თავისუფალი საათები</button><p id="dashboard-info" role="status"></p><div id="dashboard-results"></div></section><a href="./index.html">მთავარ გვერდზე დაბრუნება</a></main>
 <script type="module">
 const form=document.getElementById("login"),submit=document.getElementById("submit"),logout=document.getElementById("logout"),status=document.getElementById("status"),password=document.getElementById("password");
 form.addEventListener("submit",e=>e.preventDefault());
@@ -13,9 +13,10 @@ const {signInWithEmailAndPassword,onAuthStateChanged,signOut,setPersistence,brow
 await setPersistence(auth,browserSessionPersistence);
 const {db}=await import("./firebase.js");
 const {doc,getDocFromServer}=await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js");
+const {clearDashboard,showDashboard}=await import("./dashboard.js");
 let authCheck=0;
 onAuthStateChanged(auth,async user=>{
-const check=++authCheck;
+const check=++authCheck;clearDashboard();
 form.hidden=!!user;logout.hidden=!user;submit.disabled=false;
 if(!user){status.textContent="შეიყვანეთ არსებული ანგარიშის მონაცემები.";return;}
 status.textContent="ადმინისტრატორის უფლებების შემოწმება…";
@@ -24,12 +25,13 @@ try{
  if(token.signInProvider!=="password"){if(check===authCheck)status.textContent="ადმინისტრირებისათვის საჭიროა ელფოსტითა და პაროლით შესვლა.";return;}
  const role=await getDocFromServer(doc(db,"admins",user.uid));
  if(check!==authCheck || auth.currentUser?.uid!==user.uid)return;
+ if(role.exists())showDashboard(user.uid);
  status.textContent=role.exists()
- ?"ადმინისტრატორის როლი დადასტურდა. მონაცემთა მართვის ფუნქციები ჯერ გამორთულია."
+ ?"ადმინისტრატორის როლი დადასტურდა. მონაცემების ნახვა ხელმისაწვდომია."
  :"ამ ანგარიშს ადმინისტრატორის როლი არ აქვს.";
 }catch{if(check===authCheck)status.textContent="ადმინისტრატორის უფლებები ვერ დადასტურდა. მონაცემებზე წვდომა გამორთულია.";}
-},()=>{++authCheck;status.textContent="ავტორიზაციის მდგომარეობა ვერ შემოწმდა.";submit.disabled=true});
+},()=>{++authCheck;clearDashboard();status.textContent="ავტორიზაციის მდგომარეობა ვერ შემოწმდა.";submit.disabled=true});
 form.addEventListener("submit",async()=>{submit.disabled=true;status.textContent="მიმდინარეობს შესვლა…";try{await signInWithEmailAndPassword(auth,document.getElementById("email").value.trim(),password.value)}catch(e){status.textContent=e.code==="auth/operation-not-allowed"?"ელფოსტით შესვლა ჯერ არ არის ჩართული.":"შესვლა ვერ მოხერხდა. გადაამოწმეთ მონაცემები და კავშირი."}finally{password.value="";submit.disabled=false}});
-logout.addEventListener("click",async()=>{try{await signOut(auth)}catch{status.textContent="გასვლა ვერ მოხერხდა. სცადეთ ხელახლა."}});
+logout.addEventListener("click",async()=>{try{clearDashboard();await signOut(auth)}catch{status.textContent="გასვლა ვერ მოხერხდა. სცადეთ ხელახლა."}});
 }catch{status.textContent="Firebase ვერ ჩაიტვირთა. გადაამოწმეთ ინტერნეტი და კონფიგურაცია."}
 </script></body></html>
