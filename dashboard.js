@@ -1,4 +1,4 @@
-import { collection, getDocsFromServer, query, limit, where, doc, runTransaction } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { collection, getDocsFromServer, query, limit, where, doc, runTransaction, Timestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { auth, db } from "./firebase.js";
 const panel=document.getElementById("dashboard");
 const results=document.getElementById("dashboard-results");
@@ -22,6 +22,32 @@ function weekRange(date){
 }
 weekButton.addEventListener("click",()=>{if(!requestedKey||requestedKey==="services")return;weekMode=!weekMode;if(!day.value)day.value=today();load(requestedKey);});
 function updateWeekButton(){weekButton.textContent=weekMode?"ერთი დღის ნახვა":"კვირის ნახვა";weekButton.setAttribute("aria-pressed",String(weekMode));}
+const draftBox=document.createElement("section");draftBox.hidden=true;draftBox.style.cssText="margin-top:16px;padding:14px;border:1px solid #d5dcd0;border-radius:10px;background:white";
+draftBox.innerHTML='<h3>დახურული სამუშაო საათის დამატება</h3><p>ჩანაწერი მხოლოდ ადმინისტრირების სივრცეში გამოჩნდება. ონლაინ დაჯავშნისთვის არ გაიხსნება.</p><form id="slot-draft-form"><label for="slot-draft-date">თარიღი</label><input id="slot-draft-date" type="date" required><label for="slot-draft-time">დაწყების დრო (თბილისი)</label><input id="slot-draft-time" type="time" required><label for="slot-draft-service">მომსახურება</label><select id="slot-draft-service" required style="width:100%;padding:12px;font:inherit;border:1px solid #8b9c92;border-radius:7px"></select><button type="submit" disabled>დახურული საათის შენახვა</button></form><p id="slot-draft-status" role="status"></p>';
+dateBox.after(draftBox);
+const draftForm=draftBox.querySelector("form"),draftDate=draftBox.querySelector("#slot-draft-date"),draftTime=draftBox.querySelector("#slot-draft-time"),draftService=draftBox.querySelector("select"),draftSubmit=draftBox.querySelector("button"),draftStatus=draftBox.querySelector("#slot-draft-status");
+let draftRun=0,draftBusy=false,draftOffers=[];
+function hideDraft(){draftRun++;draftBox.hidden=true;draftOffers=[];draftForm.reset();draftService.replaceChildren();draftSubmit.disabled=true;draftStatus.textContent="";}
+async function showDraft(){hideDraft();const uid=approvedUid,run=++draftRun;if(!uid||auth.currentUser?.uid!==uid)return;draftBox.hidden=false;draftDate.min=today();draftDate.value=day.value||today();draftStatus.textContent="მომსახურებები იტვირთება…";try{const snap=await getDocsFromServer(query(collection(db,"services"),limit(101)));if(run!==draftRun||auth.currentUser?.uid!==uid||approvedUid!==uid)return;if(snap.size>100){draftStatus.textContent="მომსახურებების სია არასრულია.";return;}draftOffers=snap.docs.map(s=>({id:s.id,name:s.data().name,duration:s.data().duration})).filter(s=>Number.isInteger(s.duration)&&s.duration>0&&s.duration<=720);for(const offer of draftOffers)draftService.add(new Option(value(offer.name)+" · "+offer.duration+" წთ",offer.id));draftSubmit.disabled=!draftOffers.length||draftBusy;draftStatus.textContent=draftOffers.length?"":"ჯერ დაამატეთ მომსახურება.";}catch{if(run===draftRun)draftStatus.textContent="მომსახურებები ვერ ჩაიტვირთა.";}}
+draftForm.addEventListener("submit",async e=>{
+ e.preventDefault();if(draftBusy||draftBox.hidden||requestedKey!=="slots"||!approvedUid||auth.currentUser?.uid!==approvedUid)return;
+ const uid=approvedUid,run=draftRun,date=draftDate.value,time=draftTime.value,offer=draftOffers.find(s=>s.id===draftService.value);
+ if(!offer||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time))return;
+ const start=Date.parse(date+"T"+time+":00+04:00"),end=start+offer.duration*60000;
+ if(!Number.isFinite(start)||start<=Date.now()||new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tbilisi",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(end-1))!==date){draftStatus.textContent="აირჩიეთ მომავალი დრო, რომელიც იმავე დღეს სრულდება.";return;}
+ if(!window.confirm(date+" "+time+" · "+offer.duration+" წთ. დახურული ჩანაწერი შეიქმნას?"))return;
+ draftBusy=true;draftSubmit.disabled=true;draftStatus.textContent="ინახება…";
+ try{
+  const snap=await getDocsFromServer(query(collection(db,"slots"),where("date","==",date),limit(501)));
+  if(run!==draftRun||approvedUid!==uid||auth.currentUser?.uid!==uid)return;
+  if(snap.size>500)throw Error("limit");
+  for(const record of snap.docs){const s=record.data(),a=s.start?.toMillis?.();if(!Number.isFinite(a)||!Number.isInteger(s.duration)||s.duration<=0)throw Error("unverified");if(start<a+s.duration*60000&&end>a)throw Error("overlap");}
+  const ref=doc(db,"slots","v34_"+date+"_"+time.replace(":","")),ticket=doc(collection(db,"bookings")).id;
+  await runTransaction(db,async tx=>{if(run!==draftRun||approvedUid!==uid||auth.currentUser?.uid!==uid)throw Error("session");const existing=await tx.get(ref),service=await tx.get(doc(db,"services",offer.id));if(existing.exists()||!service.exists()||service.data().duration!==offer.duration)throw Error("changed");tx.set(ref,{date,time,serviceId:offer.id,duration:offer.duration,start:Timestamp.fromMillis(start),ticket,state:"closed"});});
+  if(run===draftRun&&auth.currentUser?.uid===uid){day.value=date;weekMode=false;await load("slots");if(approvedUid===uid&&requestedKey==="slots")draftStatus.textContent="დახურული საათი შენახულია. საჯაროდ არ გამოქვეყნებულა.";}
+ }catch{if(run===draftRun)draftStatus.textContent="შენახვა ვერ დადასტურდა. შეამოწმეთ არსებული საათები, გადაფარვა და კავშირი.";}
+ finally{draftBusy=false;if(!draftBox.hidden&&draftOffers.length)draftSubmit.disabled=false;}
+});
 const filters=document.getElementById("dashboard-filters");
 const search=document.getElementById("dashboard-search");
 const state=document.getElementById("dashboard-state");
@@ -42,14 +68,14 @@ function renderRows(){
  results.append(table);
 }
 search.addEventListener("input",renderRows);state.addEventListener("change",renderRows);
-export function clearDashboard(){approvedUid=null;generation++;requestedKey=null;weekMode=false;updateWeekButton();day.value="";dateBox.hidden=true;resetFilters();panel.hidden=true;results.replaceChildren();info.textContent="";}
+export function clearDashboard(){hideDraft();approvedUid=null;generation++;requestedKey=null;weekMode=false;updateWeekButton();day.value="";dateBox.hidden=true;resetFilters();panel.hidden=true;results.replaceChildren();info.textContent="";}
 export function showDashboard(uid){clearDashboard();if(auth.currentUser?.uid!==uid)return;approvedUid=uid;panel.hidden=false;}
 function value(v){if(typeof v==="string"||typeof v==="number")return String(v);if(typeof v==="boolean")return v?"დიახ":"არა";if(v&&typeof v==="object"&&typeof v.ka==="string")return v.ka;return "—";}
-async function load(key){if(!approvedUid||auth.currentUser?.uid!==approvedUid)return;const uid=approvedUid,run=++generation,section=sections[key];requestedKey=key;dateBox.hidden=key==="services"||key==="messages";if(key==="services"||key==="messages"){day.value="";weekMode=false;}if(weekMode&&!day.value)day.value=today();updateWeekButton();const selected=day.value;const dates=weekMode&&selected?weekRange(selected):null;const dateField=key==="bookings"?"day":"date";resetFilters();results.replaceChildren();info.textContent="იტვირთება…";try{const snapshot=await getDocsFromServer(query(collection(db,key),...(dates?[where(dateField,">=",dates[0]),where(dateField,"<",dates[7])]:selected&&key!=="services"&&key!=="messages"?[where(dateField,"==",selected)]:[]),limit(101)));if(run!==generation||auth.currentUser?.uid!==uid||approvedUid!==uid)return;currentKey=key;loadedWeek=dates;currentRows=snapshot.docs.slice(0,100).map(row=>{const data=row.data();return {...Object.fromEntries(section.fields.map(k=>[k,data[k]])),id:row.id};});
+async function load(key){if(!approvedUid||auth.currentUser?.uid!==approvedUid)return;const uid=approvedUid,run=++generation,section=sections[key];requestedKey=key;if(key==="slots"){showDraft();}else{hideDraft();}dateBox.hidden=key==="services"||key==="messages";if(key==="services"||key==="messages"){day.value="";weekMode=false;}if(weekMode&&!day.value)day.value=today();updateWeekButton();const selected=day.value;const dates=weekMode&&selected?weekRange(selected):null;const dateField=key==="bookings"?"day":"date";resetFilters();results.replaceChildren();info.textContent="იტვირთება…";try{const snapshot=await getDocsFromServer(query(collection(db,key),...(dates?[where(dateField,">=",dates[0]),where(dateField,"<",dates[7])]:selected&&key!=="services"&&key!=="messages"?[where(dateField,"==",selected)]:[]),limit(101)));if(run!==generation||auth.currentUser?.uid!==uid||approvedUid!==uid)return;currentKey=key;loadedWeek=dates;currentRows=snapshot.docs.slice(0,100).map(row=>{const data=row.data();return {...Object.fromEntries(section.fields.map(k=>[k,data[k]])),id:row.id};});
 currentRows.sort((a,b)=>String(a.day??a.date??"").localeCompare(String(b.day??b.date??""))||String(a.time??"").localeCompare(String(b.time??"")));
 for(const s of [...new Set(currentRows.map(d=>value(d.status??d.state??d.active??d.handled)))].sort())state.add(new Option(s,s));
 truncated=snapshot.size>100;filters.hidden=false;renderRows();}catch{if(run===generation)info.textContent="მონაცემები ვერ ჩაიტვირთა. გადაამოწმეთ წვდომა და კავშირი.";}}
-panel.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click",()=>load(b.dataset.section)));
+panel.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click",()=>load(b.dataset.section)));panel.querySelectorAll("#finance-open,#profile-open").forEach(b=>b.addEventListener("click",hideDraft));
 
 async function changeService(row){
  if(busy||currentKey!=="services"||!approvedUid||auth.currentUser?.uid!==approvedUid||typeof row.active!=="boolean")return;
