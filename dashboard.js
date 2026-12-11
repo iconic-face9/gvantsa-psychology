@@ -126,7 +126,7 @@ async function load(key){if(!approvedUid||auth.currentUser?.uid!==approvedUid)re
 currentRows.sort((a,b)=>String(a.day??a.date??"").localeCompare(String(b.day??b.date??""))||String(a.time??"").localeCompare(String(b.time??"")));
 for(const s of [...new Set(currentRows.map(d=>value(d.status??d.state??d.active??d.handled)))].sort())state.add(new Option(s,s));
 truncated=snapshot.size>100;filters.hidden=false;serviceEditor.hidden=key!=="services";renderRows();}catch{if(run===generation)info.textContent="მონაცემები ვერ ჩაიტვირთა. გადაამოწმეთ წვდომა და კავშირი.";}}
-panel.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click",()=>load(b.dataset.section)));panel.querySelectorAll("#finance-open,#profile-open").forEach(b=>b.addEventListener("click",()=>{hideDraft();generation++;requestedKey=null;resetFilters();dateBox.hidden=true;results.replaceChildren();info.textContent="";}));
+panel.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click",()=>load(b.dataset.section)));panel.querySelectorAll("#finance-open,#profile-open,#consultation-open").forEach(b=>b.addEventListener("click",()=>{hideDraft();generation++;requestedKey=null;resetFilters();dateBox.hidden=true;results.replaceChildren();info.textContent="";}));
 
 async function changeService(row){
  if(busy||currentKey!=="services"||!approvedUid||auth.currentUser?.uid!==approvedUid||typeof row.active!=="boolean")return;
