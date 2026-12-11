@@ -1,0 +1,89 @@
+// Candidate from V4.1 conversation; emulator only. Not a verified snapshot of live rules.
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+ function admin() {
+ return request.auth != null && request.auth.token.firebase.sign_in_provider == 'password'
+ && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+ }
+ function profile() { return get(/databases/$(database)/documents/public/profile).data; }
+ function bounded(s,n) { return s is string && s.size() > 0 && s.size() <= n; }
+ function intake(flag) {
+ let p=profile();
+ return request.auth != null && p[flag] == true &&
+ ((flag=='bookingEnabled' && p.v32BookingEnabled==true) || (flag=='contactEnabled' && p.v33ContactEnabled==true))
+ && bounded(p.controller,180) && bounded(p.privacyEmail,254) && bounded(p.retention.ka,2000) && bounded(p.retention.en,2000);
+ }
+ function sender(d) {
+ return d.uid == request.auth.uid && bounded(d.name,90) && bounded(d.email,254)
+ && d.email.matches('[^ @]+@[^ @]+[.][^ @]+') && d.language in ['ka','en']
+ && d.consent == '1.0' && d.createdAt == request.time;
+ }
+ function hasRate(kind,id) {
+ let r=getAfter(/databases/$(database)/documents/intakeRate/$(request.auth.uid)).data;
+ return r.kind == kind && r.record == id && r.at == request.time;
+ }
+ match /public/profile { allow read: if true; allow write: if admin(); }
+ match /admins/{uid} { allow get: if request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider == 'password'; }
+ match /services/{id} { allow read: if admin() || resource.data.active == true; allow write: if admin(); }
+ match /days/{id} { allow read, write: if admin(); }
+ match /slots/{id} {
+ allow read: if admin() || resource.data.state == 'open';
+ allow create, delete: if admin();
+ allow update: if admin() || (intake('bookingEnabled') && resource.data.state == 'open'
+ && resource.data.start > request.time && request.resource.data.state == 'taken'
+ && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])
+ && !exists(/databases/$(database)/documents/bookings/$(resource.data.ticket))
+ && getAfter(/databases/$(database)/documents/bookings/$(resource.data.ticket)).data.slotId == id
+ && getAfter(/databases/$(database)/documents/bookings/$(resource.data.ticket)).data.uid == request.auth.uid);
+ }
+ match /bookings/{id} {
+ function validBooking(d) {
+ let s=get(/databases/$(database)/documents/slots/$(d.slotId)).data;
+ let offer=get(/databases/$(database)/documents/services/$(s.serviceId)).data;
+ return d.keys().hasOnly(['slotId','day','time','duration','serviceId','serviceName','price','name','email','language','status','consent','createdAt','uid'])
+ && sender(d) && d.status == 'requested' && s.ticket == id && s.state == 'open' && s.start > request.time
+ && offer.active == true && d.serviceId == s.serviceId && d.serviceName == offer.name && d.price == offer.price
+ && d.day == s.date && d.time == s.time && d.duration == s.duration && d.duration == offer.duration
+ && getAfter(/databases/$(database)/documents/slots/$(d.slotId)).data.state == 'taken' && hasRate('booking',id);
+ }
+ allow create: if intake('bookingEnabled') && validBooking(request.resource.data);
+ allow read, update, delete: if admin();
+ }
+ match /messages/{id} {
+ allow create: if intake('contactEnabled') && request.resource.data.keys().hasOnly(['name','email','message','language','handled','consent','uid','createdAt'])
+ && sender(request.resource.data) && request.resource.data.handled == false
+ && bounded(request.resource.data.message,1200) && hasRate('message',id);
+ allow read, update, delete: if admin();
+ }
+ match /intakeRate/{uid} {
+ function recordExists(d){
+ return (d.kind=='message' && !exists(/databases/$(database)/documents/messages/$(d.record)) && getAfter(/databases/$(database)/documents/messages/$(d.record)).data.uid==uid)
+ || (d.kind=='booking' && !exists(/databases/$(database)/documents/bookings/$(d.record)) && getAfter(/databases/$(database)/documents/bookings/$(d.record)).data.uid==uid);
+ }
+ function valid() {
+ let d=request.resource.data;
+ return request.auth!=null && request.auth.uid==uid && d.keys().hasOnly(['at','kind','record'])
+ && bounded(d.record,100) && d.at==request.time && recordExists(d);
+ }
+ allow create: if valid();
+ allow update: if valid() && request.time >= resource.data.at + duration.value(60,'s');
+ allow read, delete: if admin();
+ }
+ match /payments/{id} {
+ allow read: if admin();
+ function validPayment(d) {
+ return d.keys().hasOnly(['amount','date','method','ref','bookingId','status','recordedBy','recordedAt'])
+ && d.amount is int && d.amount > 0 && d.amount <= 100000000 && d.status == 'received'
+ && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+ && d.recordedBy == request.auth.uid && d.recordedAt == request.time
+ && (d.bookingId == '' || getAfter(/databases/$(database)/documents/bookings/$(d.bookingId)).data.paymentId == id);
+ }
+ allow create: if admin() && validPayment(request.resource.data);
+ allow update: if admin() && resource.data.status == 'received' && request.resource.data.status == 'void'
+ && request.resource.data.voidedBy == request.auth.uid && request.resource.data.voidedAt == request.time
+ && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','voidedBy','voidedAt']);
+ }
+ match /{document=**} { allow read, write: if false; }
+ }
+}
