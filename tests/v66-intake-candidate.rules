@@ -10,7 +10,7 @@ service cloud.firestore {
  function bounded(s,n) { return s is string && s.size() > 0 && s.size() <= n; }
  function intake(flag) {
  let p=profile();
- return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous' && p[flag] == true &&
+ return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous' && p.v66IntakeGate == true && p[flag] == true &&
  ((flag=='bookingEnabled' && p.v32BookingEnabled==true) || (flag=='contactEnabled' && p.v33ContactEnabled==true))
  && bounded(p.controller,180) && bounded(p.privacyEmail,254) && bounded(p.retention.ka,2000) && bounded(p.retention.en,2000);
  }
