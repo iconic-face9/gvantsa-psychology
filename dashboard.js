@@ -82,6 +82,7 @@ async function markHandled(row){
    if(!snap.exists()||snap.data().handled!==false)throw new Error("record changed");
    tx.update(ref,{handled:true});
   });
+  document.dispatchEvent(new Event("inbox-updated"));
   if(run===generation&&auth.currentUser?.uid===uid){busy=false;await load("messages");}
  }catch{if(run===generation&&auth.currentUser?.uid===uid){busy=false;renderRows();info.textContent="სტატუსი ვერ შეიცვალა. განაახლეთ სია."}}
  finally{busy=false;if(run!==generation&&["messages","services"].includes(currentKey))renderRows();}
