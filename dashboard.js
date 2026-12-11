@@ -6,17 +6,26 @@ const info=document.getElementById("dashboard-info");
 const sections={bookings:{title:"ჯავშნები",fields:["day","time","status"],labels:["თარიღი","დრო","სტატუსი"]},services:{title:"მომსახურებები",fields:["name","duration","active"],labels:["დასახელება","ხანგრძლივობა","აქტიურია"]},slots:{title:"თავისუფალი საათები",fields:["date","time","state"],labels:["თარიღი","დრო","მდგომარეობა"]}};
 let approvedUid=null,generation=0;
 let busy=false,truncated=false;
-let currentRows=[],currentKey=null,requestedKey=null;
+let currentRows=[],currentKey=null,requestedKey=null,weekMode=false,loadedWeek=null;
 const dateBox=document.getElementById("date-filter");
 const day=document.getElementById("dashboard-day");
 function today(){return new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tbilisi",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
-document.getElementById("today-button").addEventListener("click",()=>{day.value=today();if(requestedKey)load(requestedKey);});
-document.getElementById("all-dates").addEventListener("click",()=>{day.value="";if(requestedKey)load(requestedKey);});
+document.getElementById("today-button").addEventListener("click",()=>{weekMode=false;day.value=today();if(requestedKey)load(requestedKey);});
+document.getElementById("all-dates").addEventListener("click",()=>{weekMode=false;day.value="";if(requestedKey)load(requestedKey);});
 day.addEventListener("change",()=>{if(requestedKey)load(requestedKey);});
+const weekButton=document.createElement("button");weekButton.type="button";weekButton.textContent="კვირის ნახვა";weekButton.setAttribute("aria-pressed","false");dateBox.append(weekButton);
+function weekRange(date){
+ const anchor=new Date(date+"T12:00:00Z");if(!Number.isFinite(anchor.getTime()))return null;
+ anchor.setUTCDate(anchor.getUTCDate()-((anchor.getUTCDay()+6)%7));
+ const dates=[];for(let i=0;i<8;i++){const t=new Date(anchor);t.setUTCDate(t.getUTCDate()+i);dates.push(t.toISOString().slice(0,10));}
+ return dates;
+}
+weekButton.addEventListener("click",()=>{if(!requestedKey||requestedKey==="services")return;weekMode=!weekMode;if(!day.value)day.value=today();load(requestedKey);});
+function updateWeekButton(){weekButton.textContent=weekMode?"ერთი დღის ნახვა":"კვირის ნახვა";weekButton.setAttribute("aria-pressed",String(weekMode));}
 const filters=document.getElementById("dashboard-filters");
 const search=document.getElementById("dashboard-search");
 const state=document.getElementById("dashboard-state");
-function resetFilters(){truncated=false;currentRows=[];currentKey=null;search.value="";state.replaceChildren(new Option("ყველა სტატუსი",""));filters.hidden=true;}
+function resetFilters(){loadedWeek=null;truncated=false;currentRows=[];currentKey=null;search.value="";state.replaceChildren(new Option("ყველა სტატუსი",""));filters.hidden=true;}
 function renderRows(){
  if(!approvedUid||auth.currentUser?.uid!==approvedUid||!currentKey)return;
  const section=sections[currentKey];
@@ -24,6 +33,7 @@ function renderRows(){
  const rows=currentRows.filter(d=>(!state.value||value(d.status??d.state??d.active)===state.value)&&(!term||section.fields.some(k=>value(d[k]).toLowerCase().includes(term))));
  results.replaceChildren();
  info.textContent=section.title+" · ნაჩვენებია "+rows.length+" / "+currentRows.length+" (ჩატვირთულია მაქსიმუმ 100)"+(truncated?" · შედეგები არასრულია.":"");
+ if(loadedWeek){const week=document.createElement("div");week.className="week-grid";for(const date of loadedWeek.slice(0,7)){const item=document.createElement("div");const title=document.createElement("strong");title.textContent=new Intl.DateTimeFormat("ka-GE",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"));const count=document.createElement("div");const matches=rows.filter(r=>(r.day??r.date)===date);count.textContent=truncated?"არასრული მონაცემები":currentKey==="slots"?matches.filter(r=>r.state==="open").length+" ღია ჩანაწერი":matches.length+" ჯავშანი";item.append(title,count);week.append(item);}results.append(week);}
  if(!rows.length)return;
  const table=document.createElement("table"),head=table.createTHead().insertRow();
  for(const label of [...section.labels,...(currentKey==="services"?["მართვა"]:[])]){const th=document.createElement("th");th.scope="col";th.textContent=label;head.append(th);}
@@ -32,10 +42,10 @@ function renderRows(){
  results.append(table);
 }
 search.addEventListener("input",renderRows);state.addEventListener("change",renderRows);
-export function clearDashboard(){approvedUid=null;generation++;requestedKey=null;day.value="";dateBox.hidden=true;resetFilters();panel.hidden=true;results.replaceChildren();info.textContent="";}
+export function clearDashboard(){approvedUid=null;generation++;requestedKey=null;weekMode=false;updateWeekButton();day.value="";dateBox.hidden=true;resetFilters();panel.hidden=true;results.replaceChildren();info.textContent="";}
 export function showDashboard(uid){clearDashboard();if(auth.currentUser?.uid!==uid)return;approvedUid=uid;panel.hidden=false;}
 function value(v){if(typeof v==="string"||typeof v==="number")return String(v);if(typeof v==="boolean")return v?"დიახ":"არა";if(v&&typeof v==="object"&&typeof v.ka==="string")return v.ka;return "—";}
-async function load(key){if(!approvedUid||auth.currentUser?.uid!==approvedUid)return;const uid=approvedUid,run=++generation,section=sections[key];requestedKey=key;dateBox.hidden=key==="services";if(key==="services")day.value="";const selected=day.value;resetFilters();results.replaceChildren();info.textContent="იტვირთება…";try{const snapshot=await getDocsFromServer(query(collection(db,key),...(selected&&key!=="services"?[where(key==="bookings"?"day":"date","==",selected)]:[]),limit(101)));if(run!==generation||auth.currentUser?.uid!==uid||approvedUid!==uid)return;currentKey=key;currentRows=snapshot.docs.slice(0,100).map(row=>{const data=row.data();return {...Object.fromEntries(section.fields.map(k=>[k,data[k]])),id:row.id};});
+async function load(key){if(!approvedUid||auth.currentUser?.uid!==approvedUid)return;const uid=approvedUid,run=++generation,section=sections[key];requestedKey=key;dateBox.hidden=key==="services";if(key==="services"){day.value="";weekMode=false;}if(weekMode&&!day.value)day.value=today();updateWeekButton();const selected=day.value;const dates=weekMode&&selected?weekRange(selected):null;const dateField=key==="bookings"?"day":"date";resetFilters();results.replaceChildren();info.textContent="იტვირთება…";try{const snapshot=await getDocsFromServer(query(collection(db,key),...(dates?[where(dateField,">=",dates[0]),where(dateField,"<",dates[7])]:selected&&key!=="services"?[where(dateField,"==",selected)]:[]),limit(101)));if(run!==generation||auth.currentUser?.uid!==uid||approvedUid!==uid)return;currentKey=key;loadedWeek=dates;currentRows=snapshot.docs.slice(0,100).map(row=>{const data=row.data();return {...Object.fromEntries(section.fields.map(k=>[k,data[k]])),id:row.id};});
 currentRows.sort((a,b)=>String(a.day??a.date??"").localeCompare(String(b.day??b.date??""))||String(a.time??"").localeCompare(String(b.time??"")));
 for(const s of [...new Set(currentRows.map(d=>value(d.status??d.state??d.active)))].sort())state.add(new Option(s,s));
 truncated=snapshot.size>100;filters.hidden=false;renderRows();}catch{if(run===generation)info.textContent="მონაცემები ვერ ჩაიტვირთა. გადაამოწმეთ წვდომა და კავშირი.";}}
