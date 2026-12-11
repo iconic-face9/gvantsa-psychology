@@ -13,9 +13,9 @@ h1{font-size:clamp(21px,5vw,30px);margin:12px 0}h2{font-size:22px;margin:0 0 8px
 .dashboard-nav button[aria-pressed="true"] small{color:#e2d6b8}.dashboard-nav button[aria-pressed="true"] span{color:#e2c78c}
 .section-title{border-top:1px solid #d5dcd0;padding-top:14px;color:#53655b;font-weight:600;font-size:14px}
 @media(max-width:380px){.dashboard-nav{grid-template-columns:1fr 1fr}#dashboard .dashboard-nav button{padding:10px;min-height:112px}.dashboard-nav button strong{font-size:13px}}
-</style></head><body><main><small>GVANTSA PSYCHOLOGY · V2.5</small><h1>ადმინისტრირების სივრცე</h1><p>დაცული შესვლა და სამუშაო განრიგის მიმოხილვა.</p>
+.service-action{font-size:12px;min-height:36px;padding:5px 8px;margin:0!important;width:auto;white-space:nowrap}</style></head><body><main><small>GVANTSA PSYCHOLOGY · V2.6</small><h1>ადმინისტრირების სივრცე</h1><p>დაცული შესვლა და სამუშაო განრიგის მიმოხილვა.</p>
 <form id="login"><label for="email">ელფოსტა</label><input type="email" id="email" autocomplete="username" required><label for="password">პაროლი</label><input type="password" id="password" autocomplete="current-password" required><button id="submit" type="submit" disabled>შესვლა</button></form>
-<button id="logout" type="button" hidden>გასვლა</button><p id="status" role="status" aria-live="polite">ავტორიზაციის ჩატვირთვა…</p><section id="dashboard" hidden><h2>მართვის პანელი</h2><p>მხოლოდ ნახვა. კონფიდენციალური საკონტაქტო მონაცემები არ გამოჩნდება.</p><nav class="dashboard-nav" aria-label="მართვის განყოფილებები">
+<button id="logout" type="button" hidden>გასვლა</button><p id="status" role="status" aria-live="polite">ავტორიზაციის ჩატვირთვა…</p><section id="dashboard" hidden><h2>მართვის პანელი</h2><p>ჯავშნები და ფინანსები — მხოლოდ ნახვა. მომსახურების აქტიური სტატუსი რედაქტირებადია.</p><nav class="dashboard-nav" aria-label="მართვის განყოფილებები">
 <button type="button" data-section="bookings" aria-pressed="false"><span aria-hidden="true">▤</span><strong>ჯავშნები</strong><small>ჩანაწერების მიმოხილვა</small></button>
 <button type="button" id="calendar-open" aria-pressed="false"><span aria-hidden="true">▦</span><strong>კალენდარი</strong><small>დღის განრიგი</small></button>
 <button type="button" data-section="services" aria-pressed="false"><span aria-hidden="true">◇</span><strong>მომსახურებები</strong><small>აქტიური შეთავაზებები</small></button>
