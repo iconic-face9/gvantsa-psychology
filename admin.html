@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>ადმინისტრირება · GVANTSA PSYCHOLOGY</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#123d32;color:#18352e;font:16px/1.6 system-ui,sans-serif;padding:20px}main{width:min(100%,440px);padding:32px;border-radius:16px;background:#f7f5ef;border:1px solid #b89959}h1{font-size:26px;line-height:1.3}small{letter-spacing:2px;color:#675521}label{display:block;margin:16px 0 5px;font-weight:600}input,button{width:100%;font:inherit;padding:12px;border-radius:7px;border:1px solid #8b9c92}button{margin-top:18px;background:#123d32;color:white;cursor:pointer}button:disabled{opacity:.5}a{color:#123d32}#status{min-height:48px} [hidden]{display:none!important}
+</style></head><body><main><small>GVANTSA PSYCHOLOGY · V2.0</small><h1>ადმინისტრირების ავტორიზაცია</h1><p>შესვლის საწყისი ტესტი. ამ გვერდზე კლიენტების ან ფინანსური ჩანაწერების წვდომა ჯერ არ არის ჩართული.</p>
+<form id="login"><label for="email">ელფოსტა</label><input type="email" id="email" autocomplete="username" required><label for="password">პაროლი</label><input type="password" id="password" autocomplete="current-password" required><button id="submit" type="submit" disabled>შესვლა</button></form>
+<button id="logout" type="button" hidden>გასვლა</button><p id="status" role="status" aria-live="polite">ავტორიზაციის ჩატვირთვა…</p><a href="./index.html">მთავარ გვერდზე დაბრუნება</a></main>
+<script type="module">
+const form=document.getElementById("login"),submit=document.getElementById("submit"),logout=document.getElementById("logout"),status=document.getElementById("status"),password=document.getElementById("password");
+form.addEventListener("submit",e=>e.preventDefault());
+try{
+const {auth}=await import("./firebase.js");
+const {signInWithEmailAndPassword,onAuthStateChanged,signOut,setPersistence,browserSessionPersistence}=await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js");
+await setPersistence(auth,browserSessionPersistence);
+onAuthStateChanged(auth,user=>{form.hidden=!!user;logout.hidden=!user;submit.disabled=false;status.textContent=user?"ავტორიზაცია წარმატებულია. ადმინისტრატორის უფლებები ჯერ არ არის შემოწმებული; მონაცემებზე წვდომა გამორთულია.":"შეიყვანეთ არსებული ანგარიშის მონაცემები."},()=>{status.textContent="ავტორიზაციის მდგომარეობა ვერ შემოწმდა.";submit.disabled=true});
+form.addEventListener("submit",async()=>{submit.disabled=true;status.textContent="მიმდინარეობს შესვლა…";try{await signInWithEmailAndPassword(auth,document.getElementById("email").value.trim(),password.value)}catch(e){status.textContent=e.code==="auth/operation-not-allowed"?"ელფოსტით შესვლა ჯერ არ არის ჩართული.":"შესვლა ვერ მოხერხდა. გადაამოწმეთ მონაცემები და კავშირი."}finally{password.value="";submit.disabled=false}});
+logout.addEventListener("click",async()=>{try{await signOut(auth)}catch{status.textContent="გასვლა ვერ მოხერხდა. სცადეთ ხელახლა."}});
+}catch{status.textContent="Firebase ვერ ჩაიტვირთა. გადაამოწმეთ ინტერნეტი და კონფიგურაცია."}
+</script></body></html>
