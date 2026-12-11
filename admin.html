@@ -13,7 +13,7 @@ h1{font-size:clamp(21px,5vw,30px);margin:12px 0}h2{font-size:22px;margin:0 0 8px
 .dashboard-nav button[aria-pressed="true"] small{color:#e2d6b8}.dashboard-nav button[aria-pressed="true"] span{color:#e2c78c}
 .section-title{border-top:1px solid #d5dcd0;padding-top:14px;color:#53655b;font-weight:600;font-size:14px}
 @media(max-width:380px){.dashboard-nav{grid-template-columns:1fr 1fr}#dashboard .dashboard-nav button{padding:10px;min-height:112px}.dashboard-nav button strong{font-size:13px}}
-.service-action{font-size:12px;min-height:36px;padding:5px 8px;margin:0!important;width:auto;white-space:nowrap}.week-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;padding:8px}.week-grid>div{padding:10px;background:#edf0e9;border:1px solid #d5dcd0;border-radius:8px;font-size:12px}.week-grid strong{display:block;color:#123d32;margin-bottom:4px} #finance-period{width:100%;padding:10px;font:inherit;border:1px solid #8b9c92;border-radius:7px;background:white}#finance-comparison{font-size:13px;color:#53655b} #profile-panel{margin-top:18px;padding:16px;background:white;border:1px solid #d5dcd0;border-radius:12px}#profile-values dt{font-weight:700;margin-top:12px}#profile-values dd{margin:2px 0 10px;overflow-wrap:anywhere;white-space:pre-wrap}#dashboard.profile-active #date-filter,#dashboard.profile-active #dashboard-filters,#dashboard.profile-active #dashboard-info,#dashboard.profile-active #dashboard-results{display:none!important}.dashboard-nav{grid-template-columns:repeat(auto-fit,minmax(138px,1fr))} </style></head><body><main><small>GVANTSA PSYCHOLOGY · V3.6</small><h1>ადმინისტრირების სივრცე</h1><p>დაცული შესვლა და სამუშაო განრიგის მიმოხილვა.</p>
+.service-action{font-size:12px;min-height:36px;padding:5px 8px;margin:0!important;width:auto;white-space:nowrap}.week-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;padding:8px}.week-grid>div{padding:10px;background:#edf0e9;border:1px solid #d5dcd0;border-radius:8px;font-size:12px}.week-grid strong{display:block;color:#123d32;margin-bottom:4px} #finance-period{width:100%;padding:10px;font:inherit;border:1px solid #8b9c92;border-radius:7px;background:white}#finance-comparison{font-size:13px;color:#53655b} #profile-panel{margin-top:18px;padding:16px;background:white;border:1px solid #d5dcd0;border-radius:12px}#profile-values dt{font-weight:700;margin-top:12px}#profile-values dd{margin:2px 0 10px;overflow-wrap:anywhere;white-space:pre-wrap}#dashboard.profile-active #date-filter,#dashboard.profile-active #dashboard-filters,#dashboard.profile-active #dashboard-info,#dashboard.profile-active #dashboard-results{display:none!important}.dashboard-nav{grid-template-columns:repeat(auto-fit,minmax(138px,1fr))} #profile-fields{border:0;margin:0;padding:0;min-width:0}#profile-fields textarea{width:100%;resize:vertical;font:inherit;padding:10px;border:1px solid #8b9c92;border-radius:7px} </style></head><body><main><small>GVANTSA PSYCHOLOGY · V3.7</small><h1>ადმინისტრირების სივრცე</h1><p>დაცული შესვლა და სამუშაო განრიგის მიმოხილვა.</p>
 <form id="login"><label for="email">ელფოსტა</label><input type="email" id="email" autocomplete="username" required><label for="password">პაროლი</label><input type="password" id="password" autocomplete="current-password" required><button id="submit" type="submit" disabled>შესვლა</button></form>
 <button id="logout" type="button" hidden>გასვლა</button><p id="status" role="status" aria-live="polite">ავტორიზაციის ჩატვირთვა…</p><section id="dashboard" hidden><h2>მართვის პანელი</h2><p>ჯავშნების სტატუსების, მომსახურებების, შეტყობინებებისა და სამუშაო განრიგის მართვა. ფინანსები — მხოლოდ ნახვა.</p><nav class="dashboard-nav" aria-label="მართვის განყოფილებები">
 <button type="button" data-section="bookings" aria-pressed="false"><span aria-hidden="true">▤</span><strong>ჯავშნები</strong><small>ჩანაწერების მიმოხილვა</small></button>
@@ -22,7 +22,7 @@ h1{font-size:clamp(21px,5vw,30px);margin:12px 0}h2{font-size:22px;margin:0 0 8px
 <button type="button" data-section="slots" aria-pressed="false"><span aria-hidden="true">◷</span><strong>თავისუფალი საათები</strong><small>ხელმისაწვდომობა</small></button>
 <button type="button" data-section="messages" aria-pressed="false"><span aria-hidden="true">✉</span><strong>შეტყობინებები</strong><small>შემოსული მოთხოვნები</small><small id="inbox-count" aria-live="polite"></small></button><button type="button" id="finance-open" aria-pressed="false"><span aria-hidden="true">₾</span><strong>ფინანსები</strong><small>გადახდები და სტატისტიკა</small></button>
 <button type="button" id="profile-open" aria-pressed="false"><span aria-hidden="true">⚙</span><strong>პარამეტრები</strong><small>საჯარო პროფილი და კონფიდენციალურობა</small></button></nav><div id="section-title" class="section-title" role="status">აირჩიეთ განყოფილება</div>
-<section id="profile-panel" hidden><h2>საჯარო პროფილის პარამეტრები</h2><p>არსებული საჯარო კონფიგურაციის მიმოხილვა. ეს განყოფილება მონაცემებს არ ცვლის.</p><button type="button" id="profile-refresh">განახლება</button><p id="profile-status" role="status"></p><dl id="profile-values"></dl></section><section id="finance-panel" hidden>
+<section id="profile-panel" hidden><h2>საჯარო პროფილის პარამეტრები</h2><p>საჯარო კონფიგურაციის ნახვა და რედაქტირება. მონაცემები საჯაროა; მიუთითეთ მხოლოდ რეალური პასუხისმგებელი პირი, სამუშაო ელფოსტა და შეთანხმებული შენახვის პირობები.</p><button type="button" id="profile-refresh">განახლება</button><p id="profile-status" role="status"></p><dl id="profile-values"></dl><form id="profile-edit" hidden><fieldset id="profile-fields"><label for="profile-controller">პასუხისმგებელი პირი</label><input id="profile-controller" required maxlength="180"><label for="profile-email">კონფიდენციალურობის ელფოსტა</label><input id="profile-email" type="email" required maxlength="254"><label for="profile-retention-ka">შენახვის პირობები (KA)</label><textarea id="profile-retention-ka" required maxlength="2000" rows="4"></textarea><label for="profile-retention-en">შენახვის პირობები (EN)</label><textarea id="profile-retention-en" required maxlength="2000" rows="4"></textarea><button type="submit">ცვლილებების შენახვა</button></fieldset></form><p>ფორმების ჩართვა ჯერ დაბლოკილია. საჭიროების შემთხვევაში შეგიძლიათ ორივე ფორმა გამორთოთ.</p><button type="button" id="profile-disable" disabled>დაჯავშნისა და კონტაქტის გამორთვა</button></section><section id="finance-panel" hidden>
 <h2>შემოსავლების მიმოხილვა</h2><p>მხოლოდ Firestore-ში აღრიცხული გადახდები. ეს არის შიდა აღრიცხვა და არა დამოუკიდებლად დადასტურებული შემოსავლის ცნობა.</p>
 <label for="finance-period">საანგარიშო პერიოდი</label><select id="finance-period"><option value="month">თვიური მიმოხილვა</option><option value="year">წლიური მიმოხილვა</option></select><label for="finance-month" id="finance-month-label">საანგარიშო თვე</label><input type="month" id="finance-month">
 <label for="finance-unit">არსებული თანხის ველის ერთეული</label><select id="finance-unit"><option value="">აირჩიეთ დადასტურებული ერთეული</option><option value="100">თეთრი (100 = 1 ₾)</option><option value="1">ლარი (1 = 1 ₾)</option></select>
@@ -37,7 +37,7 @@ const {auth}=await import("./firebase.js");
 const {signInWithEmailAndPassword,onAuthStateChanged,signOut,setPersistence,browserSessionPersistence}=await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js");
 await setPersistence(auth,browserSessionPersistence);
 const {db}=await import("./firebase.js");
-const {doc,getDocFromServer}=await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js");
+const {doc,getDocFromServer,runTransaction}=await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js");
 const {clearDashboard,showDashboard}=await import("./dashboard.js?v=3.6");
 const {collection,query,where,limit,getDocsFromServer,getCountFromServer}=await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js");
 const dash=document.getElementById("dashboard"),fp=document.getElementById("finance-panel"),fm=document.getElementById("finance-month"),fu=document.getElementById("finance-unit"),fs=document.getElementById("finance-status"),summary=document.getElementById("finance-summary"),chart=document.getElementById("finance-chart");
@@ -84,22 +84,48 @@ document.getElementById("calendar-open").addEventListener("click",()=>{
  dash.querySelector('[data-section="bookings"]').click();
  selectNav(document.getElementById("calendar-open"));
 });
-const profilePanel=document.getElementById("profile-panel"),profileStatus=document.getElementById("profile-status"),profileValues=document.getElementById("profile-values");
-let profileRun=0;
-function hideProfile(){profileRun++;profilePanel.hidden=true;dash.classList.remove("profile-active");profileValues.replaceChildren();profileStatus.textContent="";}
+const profilePanel=document.getElementById("profile-panel"),profileStatus=document.getElementById("profile-status"),profileValues=document.getElementById("profile-values"),profileEdit=document.getElementById("profile-edit"),profileFields=document.getElementById("profile-fields"),profileDisable=document.getElementById("profile-disable");
+const profileIds=["profile-controller","profile-email","profile-retention-ka","profile-retention-en"],profileInputs=profileIds.map(id=>document.getElementById(id)),releaseFlags=["bookingEnabled","contactEnabled","v32BookingEnabled","v33ContactEnabled"];
+let profileRun=0,profileLoaded=null,profileBusy=false;
+const profileText=p=>[p.controller,p.privacyEmail,p.retention?.ka,p.retention?.en].map(v=>typeof v==="string"?v:"");
+const profileSnapshot=p=>JSON.stringify([profileText(p),releaseFlags.map(k=>p[k]??null)]);
+const intakeOff=p=>releaseFlags.every(k=>p[k]===false);
+function clearProfileValues(){profileLoaded=null;profileValues.replaceChildren();profileEdit.hidden=true;profileEdit.reset();profileDisable.disabled=true;}
+function hideProfile(){profileRun++;profilePanel.hidden=true;dash.classList.remove("profile-active");clearProfileValues();profileStatus.textContent="";}
 async function readProfile(){
- if(!financeUid||auth.currentUser?.uid!==financeUid||profilePanel.hidden)return;
- const uid=financeUid,run=++profileRun;profileValues.replaceChildren();profileStatus.textContent="იტვირთება…";
+ if(!financeUid||auth.currentUser?.uid!==financeUid||profilePanel.hidden||profileBusy)return;
+ const uid=financeUid,run=++profileRun;clearProfileValues();profileStatus.textContent="იტვირთება…";
  try{
   const snap=await getDocFromServer(doc(db,"public","profile"));
   if(run!==profileRun||profilePanel.hidden||auth.currentUser?.uid!==uid||financeUid!==uid)return;
   if(!snap.exists()){profileStatus.textContent="საჯარო პროფილი ჯერ არ არის შექმნილი.";return;}
   const p=snap.data(),asText=v=>typeof v==="string"&&v.trim()?v:"არ არის მითითებული",flag=v=>v===true?"ჩართულია":v===false?"გამორთულია":"არ არის მითითებული";
-  const fields=[["მონაცემთა დამმუშავებელი",asText(p.controller)],["კონფიდენციალურობის ელფოსტა",asText(p.privacyEmail)],["შენახვის ვადა (KA)",asText(p.retention?.ka)],["შენახვის ვადა (EN)",asText(p.retention?.en)],["დაჯავშნის პარამეტრი",flag(p.bookingEnabled)],["საკონტაქტო ფორმის პარამეტრი",flag(p.contactEnabled)]];
-  for(const [k,v] of fields){const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=k;dd.textContent=v;profileValues.append(dt,dd);}
-  profileStatus.textContent="არსებული კონფიგურაცია ჩაიტვირთა. ახალი საიტის დაჯავშნის ფორმა ჯერ არ არის ჩართული.";
+  const items=[["მონაცემთა დამუშავებაზე პასუხისმგებელი პირი",asText(p.controller)],["კონფიდენციალურობის ელფოსტა",asText(p.privacyEmail)],["შენახვის ვადა (KA)",asText(p.retention?.ka)],["შენახვის ვადა (EN)",asText(p.retention?.en)],["დაჯავშნის ძირითადი პარამეტრი",flag(p.bookingEnabled)],["V3.2 დაჯავშნა",flag(p.v32BookingEnabled)],["კონტაქტის ძირითადი პარამეტრი",flag(p.contactEnabled)],["V3.3 კონტაქტი",flag(p.v33ContactEnabled)],["მომსახურების ფასის ერთეული",asText(p.v32PriceUnit)]];
+  for(const [k,v] of items){const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=k;dd.textContent=v;profileValues.append(dt,dd);}
+  profileLoaded=profileSnapshot(p);profileText(p).forEach((v,i)=>profileInputs[i].value=v);profileEdit.hidden=!intakeOff(p);profileDisable.disabled=intakeOff(p);
+  profileStatus.textContent=intakeOff(p)?"პარამეტრები ჩაიტვირთა. ფორმები გამორთულია; რედაქტირება ხელმისაწვდომია.":"რედაქტირებამდე გამორთეთ ორივე ფორმა. ცვლილება ძველ საიტზეც აისახება.";
  }catch{if(run===profileRun)profileStatus.textContent="პროფილის ჩატვირთვა ვერ მოხერხდა.";}
 }
+async function changeProfile(disable){
+ if(profileBusy||profilePanel.hidden||!profileLoaded||!financeUid||auth.currentUser?.uid!==financeUid)return;
+ const uid=financeUid,run=profileRun,expected=profileLoaded,values=profileInputs.map(n=>n.value.trim());
+ if(!disable&&(profileEdit.hidden||values.some(v=>!v)||!/^\S+@\S+\.\S+$/.test(values[1])))return;
+ if(!window.confirm(disable?"ორივე საჯარო ფორმა გამოირთოს? ეს ძველ საიტზეც იმოქმედებს.":"დადასტურებულია, რომ ინფორმაცია სწორია და საჯაროდ გამოქვეყნდება?"))return;
+ if(run!==profileRun||auth.currentUser?.uid!==uid)return;
+ profileBusy=true;profileFields.disabled=true;profileDisable.disabled=true;profileStatus.textContent="ინახება…";
+ let ok=false;
+ try{await runTransaction(db,async tx=>{
+  if(run!==profileRun||financeUid!==uid||auth.currentUser?.uid!==uid)throw Error("session");
+  const ref=doc(db,"public","profile"),snap=await tx.get(ref),p=snap.data();
+  if(!snap.exists())throw Error("missing");
+  if(disable){tx.update(ref,Object.fromEntries(releaseFlags.map(k=>[k,false])));}
+  else{if(!intakeOff(p)||profileSnapshot(p)!==expected)throw Error("changed");tx.update(ref,{controller:values[0],privacyEmail:values[1],"retention.ka":values[2],"retention.en":values[3]});}
+ });ok=true;}catch{}
+ finally{profileBusy=false;profileFields.disabled=false;}
+ if(!profilePanel.hidden&&financeUid===uid&&auth.currentUser?.uid===uid){await readProfile();if(run+1===profileRun)profileStatus.textContent=ok?"ცვლილება შენახულია.":"ცვლილება ვერ დადასტურდა; გადაამოწმეთ განახლებული მონაცემები.";}
+}
+profileEdit.addEventListener("submit",e=>{e.preventDefault();changeProfile(false);});
+profileDisable.addEventListener("click",()=>changeProfile(true));
 document.getElementById("profile-open").addEventListener("click",()=>{if(!financeUid||auth.currentUser?.uid!==financeUid)return;hideFinance();dash.classList.add("profile-active");profilePanel.hidden=false;readProfile();});
 document.getElementById("profile-refresh").addEventListener("click",readProfile);
 dash.querySelectorAll("[data-section],#finance-open,#calendar-open").forEach(b=>b.addEventListener("click",hideProfile));
