@@ -13,14 +13,14 @@ h1{font-size:clamp(21px,5vw,30px);margin:12px 0}h2{font-size:22px;margin:0 0 8px
 .dashboard-nav button[aria-pressed="true"] small{color:#e2d6b8}.dashboard-nav button[aria-pressed="true"] span{color:#e2c78c}
 .section-title{border-top:1px solid #d5dcd0;padding-top:14px;color:#53655b;font-weight:600;font-size:14px}
 @media(max-width:380px){.dashboard-nav{grid-template-columns:1fr 1fr}#dashboard .dashboard-nav button{padding:10px;min-height:112px}.dashboard-nav button strong{font-size:13px}}
-.service-action{font-size:12px;min-height:36px;padding:5px 8px;margin:0!important;width:auto;white-space:nowrap}.week-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;padding:8px}.week-grid>div{padding:10px;background:#edf0e9;border:1px solid #d5dcd0;border-radius:8px;font-size:12px}.week-grid strong{display:block;color:#123d32;margin-bottom:4px} #finance-period{width:100%;padding:10px;font:inherit;border:1px solid #8b9c92;border-radius:7px;background:white}#finance-comparison{font-size:13px;color:#53655b} #profile-panel{margin-top:18px;padding:16px;background:white;border:1px solid #d5dcd0;border-radius:12px}#profile-values dt{font-weight:700;margin-top:12px}#profile-values dd{margin:2px 0 10px;overflow-wrap:anywhere;white-space:pre-wrap}#dashboard.profile-active #date-filter,#dashboard.profile-active #dashboard-filters,#dashboard.profile-active #dashboard-info,#dashboard.profile-active #dashboard-results{display:none!important}.dashboard-nav{grid-template-columns:repeat(auto-fit,minmax(138px,1fr))} </style></head><body><main><small>GVANTSA PSYCHOLOGY · V3.0</small><h1>ადმინისტრირების სივრცე</h1><p>დაცული შესვლა და სამუშაო განრიგის მიმოხილვა.</p>
+.service-action{font-size:12px;min-height:36px;padding:5px 8px;margin:0!important;width:auto;white-space:nowrap}.week-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;padding:8px}.week-grid>div{padding:10px;background:#edf0e9;border:1px solid #d5dcd0;border-radius:8px;font-size:12px}.week-grid strong{display:block;color:#123d32;margin-bottom:4px} #finance-period{width:100%;padding:10px;font:inherit;border:1px solid #8b9c92;border-radius:7px;background:white}#finance-comparison{font-size:13px;color:#53655b} #profile-panel{margin-top:18px;padding:16px;background:white;border:1px solid #d5dcd0;border-radius:12px}#profile-values dt{font-weight:700;margin-top:12px}#profile-values dd{margin:2px 0 10px;overflow-wrap:anywhere;white-space:pre-wrap}#dashboard.profile-active #date-filter,#dashboard.profile-active #dashboard-filters,#dashboard.profile-active #dashboard-info,#dashboard.profile-active #dashboard-results{display:none!important}.dashboard-nav{grid-template-columns:repeat(auto-fit,minmax(138px,1fr))} </style></head><body><main><small>GVANTSA PSYCHOLOGY · V3.3</small><h1>ადმინისტრირების სივრცე</h1><p>დაცული შესვლა და სამუშაო განრიგის მიმოხილვა.</p>
 <form id="login"><label for="email">ელფოსტა</label><input type="email" id="email" autocomplete="username" required><label for="password">პაროლი</label><input type="password" id="password" autocomplete="current-password" required><button id="submit" type="submit" disabled>შესვლა</button></form>
 <button id="logout" type="button" hidden>გასვლა</button><p id="status" role="status" aria-live="polite">ავტორიზაციის ჩატვირთვა…</p><section id="dashboard" hidden><h2>მართვის პანელი</h2><p>ჯავშნები და ფინანსები — მხოლოდ ნახვა. მომსახურების სტატუსისა და შემოსული შეტყობინებების მართვა შესაძლებელია.</p><nav class="dashboard-nav" aria-label="მართვის განყოფილებები">
 <button type="button" data-section="bookings" aria-pressed="false"><span aria-hidden="true">▤</span><strong>ჯავშნები</strong><small>ჩანაწერების მიმოხილვა</small></button>
 <button type="button" id="calendar-open" aria-pressed="false"><span aria-hidden="true">▦</span><strong>კალენდარი</strong><small>დღის განრიგი</small></button>
 <button type="button" data-section="services" aria-pressed="false"><span aria-hidden="true">◇</span><strong>მომსახურებები</strong><small>აქტიური შეთავაზებები</small></button>
 <button type="button" data-section="slots" aria-pressed="false"><span aria-hidden="true">◷</span><strong>თავისუფალი საათები</strong><small>ხელმისაწვდომობა</small></button>
-<button type="button" data-section="messages" aria-pressed="false"><span aria-hidden="true">✉</span><strong>შეტყობინებები</strong><small>შემოსული მოთხოვნები</small></button><button type="button" id="finance-open" aria-pressed="false"><span aria-hidden="true">₾</span><strong>ფინანსები</strong><small>გადახდები და სტატისტიკა</small></button>
+<button type="button" data-section="messages" aria-pressed="false"><span aria-hidden="true">✉</span><strong>შეტყობინებები</strong><small>შემოსული მოთხოვნები</small><small id="inbox-count" aria-live="polite"></small></button><button type="button" id="finance-open" aria-pressed="false"><span aria-hidden="true">₾</span><strong>ფინანსები</strong><small>გადახდები და სტატისტიკა</small></button>
 <button type="button" id="profile-open" aria-pressed="false"><span aria-hidden="true">⚙</span><strong>პარამეტრები</strong><small>საჯარო პროფილი და კონფიდენციალურობა</small></button></nav><div id="section-title" class="section-title" role="status">აირჩიეთ განყოფილება</div>
 <section id="profile-panel" hidden><h2>საჯარო პროფილის პარამეტრები</h2><p>არსებული საჯარო კონფიგურაციის მიმოხილვა. ეს განყოფილება მონაცემებს არ ცვლის.</p><button type="button" id="profile-refresh">განახლება</button><p id="profile-status" role="status"></p><dl id="profile-values"></dl></section><section id="finance-panel" hidden>
 <h2>შემოსავლების მიმოხილვა</h2><p>მხოლოდ Firestore-ში აღრიცხული გადახდები. ეს არის შიდა აღრიცხვა და არა დამოუკიდებლად დადასტურებული შემოსავლის ცნობა.</p>
@@ -39,7 +39,7 @@ await setPersistence(auth,browserSessionPersistence);
 const {db}=await import("./firebase.js");
 const {doc,getDocFromServer}=await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js");
 const {clearDashboard,showDashboard}=await import("./dashboard.js");
-const {collection,query,where,limit,getDocsFromServer}=await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js");
+const {collection,query,where,limit,getDocsFromServer,getCountFromServer}=await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js");
 const dash=document.getElementById("dashboard"),fp=document.getElementById("finance-panel"),fm=document.getElementById("finance-month"),fu=document.getElementById("finance-unit"),fs=document.getElementById("finance-status"),summary=document.getElementById("finance-summary"),chart=document.getElementById("finance-chart");
 let financeUid=null,financeRun=0,financeData=null;
 const period=document.getElementById("finance-period"),comparison=document.getElementById("finance-comparison"),chartTitle=document.getElementById("finance-chart-title"),monthLabel=document.getElementById("finance-month-label");
@@ -103,9 +103,14 @@ async function readProfile(){
 document.getElementById("profile-open").addEventListener("click",()=>{if(!financeUid||auth.currentUser?.uid!==financeUid)return;hideFinance();dash.classList.add("profile-active");profilePanel.hidden=false;readProfile();});
 document.getElementById("profile-refresh").addEventListener("click",readProfile);
 dash.querySelectorAll("[data-section],#finance-open,#calendar-open").forEach(b=>b.addEventListener("click",hideProfile));
+const inboxCount=document.getElementById("inbox-count");let inboxRun=0;
+function clearInboxCount(){inboxRun++;inboxCount.textContent="";}
+async function refreshInboxCount(){const uid=financeUid,run=++inboxRun;if(!uid||auth.currentUser?.uid!==uid)return;inboxCount.textContent="ითვლება…";try{const result=await getCountFromServer(query(collection(db,"messages"),where("handled","==",false)));if(run===inboxRun&&financeUid===uid&&auth.currentUser?.uid===uid)inboxCount.textContent="დაუმუშავებელი: "+result.data().count;}catch{if(run===inboxRun)inboxCount.textContent="რაოდენობა ვერ ჩაიტვირთა";}}
+dash.querySelector('[data-section="messages"]').addEventListener("click",refreshInboxCount);
+document.addEventListener("inbox-updated",refreshInboxCount);
 let authCheck=0;
 onAuthStateChanged(auth,async user=>{
-const check=++authCheck;hideProfile();resetFinance();clearDashboard();selectNav(null);
+const check=++authCheck;clearInboxCount();hideProfile();resetFinance();clearDashboard();selectNav(null);
 form.hidden=!!user;logout.hidden=!user;submit.disabled=false;
 if(!user){status.textContent="შეიყვანეთ არსებული ანგარიშის მონაცემები.";return;}
 status.textContent="ადმინისტრატორის უფლებების შემოწმება…";
@@ -114,13 +119,13 @@ try{
  if(token.signInProvider!=="password"){if(check===authCheck)status.textContent="ადმინისტრირებისათვის საჭიროა ელფოსტითა და პაროლით შესვლა.";return;}
  const role=await getDocFromServer(doc(db,"admins",user.uid));
  if(check!==authCheck || auth.currentUser?.uid!==user.uid)return;
- if(role.exists()){financeUid=user.uid;showDashboard(user.uid);}
+ if(role.exists()){financeUid=user.uid;showDashboard(user.uid);refreshInboxCount();}
  status.textContent=role.exists()
  ?"ადმინისტრატორის როლი დადასტურდა. მონაცემების ნახვა ხელმისაწვდომია."
  :"ამ ანგარიშს ადმინისტრატორის როლი არ აქვს.";
 }catch{if(check===authCheck)status.textContent="ადმინისტრატორის უფლებები ვერ დადასტურდა. მონაცემებზე წვდომა გამორთულია.";}
-},()=>{++authCheck;hideProfile();resetFinance();clearDashboard();status.textContent="ავტორიზაციის მდგომარეობა ვერ შემოწმდა.";submit.disabled=true});
+},()=>{++authCheck;clearInboxCount();hideProfile();resetFinance();clearDashboard();status.textContent="ავტორიზაციის მდგომარეობა ვერ შემოწმდა.";submit.disabled=true});
 form.addEventListener("submit",async()=>{submit.disabled=true;status.textContent="მიმდინარეობს შესვლა…";try{await signInWithEmailAndPassword(auth,document.getElementById("email").value.trim(),password.value)}catch(e){status.textContent=e.code==="auth/operation-not-allowed"?"ელფოსტით შესვლა ჯერ არ არის ჩართული.":"შესვლა ვერ მოხერხდა. გადაამოწმეთ მონაცემები და კავშირი."}finally{password.value="";submit.disabled=false}});
-logout.addEventListener("click",async()=>{try{hideProfile();resetFinance();clearDashboard();selectNav(null);await signOut(auth)}catch{status.textContent="გასვლა ვერ მოხერხდა. სცადეთ ხელახლა."}});
+logout.addEventListener("click",async()=>{try{clearInboxCount();hideProfile();resetFinance();clearDashboard();selectNav(null);await signOut(auth)}catch{status.textContent="გასვლა ვერ მოხერხდა. სცადეთ ხელახლა."}});
 }catch{status.textContent="Firebase ვერ ჩაიტვირთა. გადაამოწმეთ ინტერნეტი და კონფიგურაცია."}
 </script></body></html>
