@@ -6,7 +6,7 @@ const projectId='demo-gvantsa-v43';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8080','Must use local emulator');
 const env=await initializeTestEnvironment({projectId,firestore:{host:'127.0.0.1',port:8080,rules:readFileSync('tests/v66-intake-candidate.rules','utf8')}});
 const names={ka:'Test service',en:'Test service'};
-const profile={controller:'Test controller',privacyEmail:'test@example.invalid',retention:{ka:'Test',en:'Test'},bookingEnabled:true,contactEnabled:true,v32BookingEnabled:true,v33ContactEnabled:true,v32PriceUnit:'gel'};
+const profile={controller:'Test controller',privacyEmail:'test@example.invalid',retention:{ka:'Test',en:'Test'},bookingEnabled:true,contactEnabled:true,v32BookingEnabled:true,v33ContactEnabled:true,v66IntakeGate:true,v32PriceUnit:'gel'};
 const dbA=env.authenticatedContext('test-a',{firebase:{sign_in_provider:'anonymous'}}).firestore();
 const dbB=env.authenticatedContext('test-b',{firebase:{sign_in_provider:'anonymous'}}).firestore();
 const admin=env.authenticatedContext('test-admin',{firebase:{sign_in_provider:'password'}}).firestore();
@@ -106,6 +106,11 @@ try{
  await assertFails(message(dbB,'test-b','legacy',{},false));
  await assertFails(setDoc(doc(dbA,'intakeGate','booking'),{uid:'test-a',record:'fake',at:serverTimestamp()}));
  await assertFails(message(stranger,'test-stranger'));
+ });
+ await check('release gate disabled',async()=>{
+ await seed({v66IntakeGate:false});
+ await assertFails(booking(dbA,'test-a'));
+ await assertFails(message(dbB,'test-b'));
  });
  await check('gate opens again after cooldown',async()=>{
  await seed();
