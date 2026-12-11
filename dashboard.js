@@ -67,7 +67,7 @@ function renderRows(){
  const table=document.createElement("table"),head=table.createTHead().insertRow();
  for(const label of [...section.labels,...(["services","messages","slots","bookings"].includes(currentKey)?["მართვა"]:[])]){const th=document.createElement("th");th.scope="col";th.textContent=label;head.append(th);}
  const body=table.createTBody();
- for(const d of rows){const tr=body.insertRow();for(const field of section.fields)tr.insertCell().textContent=currentKey==="bookings"&&field==="status"?({requested:"მოთხოვნილი",confirmed:"დადასტურებული",cancelled:"გაუქმებული",completed:"ჩატარებული"}[d.status]||value(d.status)):currentKey==="slots"&&field==="state"?({open:"ღია",closed:"დახურული",taken:"დაჯავშნილია"}[d.state]||value(d.state)):value(d[field]);if(currentKey==="services"){const cell=tr.insertCell();if(typeof d.active==="boolean"){const b=document.createElement("button");b.type="button";b.className="service-action";b.textContent=d.active?"გამორთვა":"ჩართვა";b.disabled=busy;b.addEventListener("click",()=>changeService(d));cell.append(b);}else{cell.textContent="სტატუსი დაუდასტურებელია";}}else if(currentKey==="messages"){const cell=tr.insertCell();if(d.handled===false){const b=document.createElement("button");b.type="button";b.className="service-action";b.textContent="დამუშავება";b.disabled=busy;b.addEventListener("click",()=>markHandled(d));cell.append(b);}else{cell.textContent=d.handled===true?"დამუშავებულია":"სტატუსი უცნობია";}}else if(currentKey==="slots"){const cell=tr.insertCell();if(d.state==="open"){const b=document.createElement("button");b.type="button";b.className="service-action";b.textContent="დახურვა";b.disabled=busy;b.addEventListener("click",()=>closeSlot(d));cell.append(b);}else if(d.state==="closed"){const b=document.createElement("button");b.type="button";b.className="service-action";b.textContent="გახსნა";b.disabled=true;const note=document.createElement("small");note.style.cssText="display:block;letter-spacing:0;font-size:10px";note.textContent="გამოქვეყნება ჯერ დაბლოკილია";cell.append(b,note);}else{cell.textContent=d.state==="taken"?"დაჯავშნილია — დაცულია":"ცვლილება მიუწვდომელია";}}else if(currentKey==="bookings"){const cell=tr.insertCell();const choices=d.status==="requested"?[["confirmed","დადასტურება"],["cancelled","გაუქმება"]]:d.status==="confirmed"?[["completed","ჩატარებულია"],["cancelled","გაუქმება"]]:[];for(const [next,label] of choices){const b=document.createElement("button");b.type="button";b.className="service-action";b.textContent=label;b.disabled=busy;b.addEventListener("click",()=>changeBooking(d,next));cell.append(b,document.createElement("br"));}if(!choices.length)cell.textContent="—";}}
+ for(const d of rows){const tr=body.insertRow();for(const field of section.fields)tr.insertCell().textContent=currentKey==="bookings"&&field==="status"?({requested:"მოთხოვნილი",confirmed:"დადასტურებული",cancelled:"გაუქმებული",completed:"ჩატარებული"}[d.status]||value(d.status)):currentKey==="slots"&&field==="state"?({open:"ღია",closed:"დახურული",taken:"დაჯავშნილია"}[d.state]||value(d.state)):value(d[field]);if(currentKey==="services"){const cell=tr.insertCell();if(typeof d.active==="boolean"){const b=document.createElement("button");b.type="button";b.className="service-action";b.textContent=d.active?"გამორთვა":"ჩართვა";b.disabled=busy;b.addEventListener("click",()=>changeService(d));cell.append(b);}else{cell.textContent="სტატუსი დაუდასტურებელია";}}else if(currentKey==="messages"){const cell=tr.insertCell();if(d.handled===false){const b=document.createElement("button");b.type="button";b.className="service-action";b.textContent="დამუშავება";b.disabled=busy;b.addEventListener("click",()=>markHandled(d));cell.append(b);}else{cell.textContent=d.handled===true?"დამუშავებულია":"სტატუსი უცნობია";}}else if(currentKey==="slots"){const cell=tr.insertCell();if(d.state==="open"){const b=document.createElement("button");b.type="button";b.className="service-action";b.textContent="დახურვა";b.disabled=busy;b.addEventListener("click",()=>closeSlot(d));cell.append(b);}else if(d.state==="closed"){const b=document.createElement("button");b.type="button";b.className="service-action";b.textContent="გამოქვეყნება";b.disabled=busy;b.addEventListener("click",()=>publishSlot(d));const note=document.createElement("small");note.style.cssText="display:block;letter-spacing:0;font-size:11px";note.textContent="მხოლოდ განრიგი — დაჯავშნის გარეშე";cell.append(b,note);}else{cell.textContent=d.state==="taken"?"დაჯავშნილია — დაცულია":"ცვლილება მიუწვდომელია";}}else if(currentKey==="bookings"){const cell=tr.insertCell();const choices=d.status==="requested"?[["confirmed","დადასტურება"],["cancelled","გაუქმება"]]:d.status==="confirmed"?[["completed","ჩატარებულია"],["cancelled","გაუქმება"]]:[];for(const [next,label] of choices){const b=document.createElement("button");b.type="button";b.className="service-action";b.textContent=label;b.disabled=busy;b.addEventListener("click",()=>changeBooking(d,next));cell.append(b,document.createElement("br"));}if(!choices.length)cell.textContent="—";}}
  results.append(table);
 }
 search.addEventListener("input",renderRows);state.addEventListener("change",renderRows);
@@ -159,4 +159,41 @@ async function changeBooking(row,next){
   if(run===generation&&auth.currentUser?.uid===uid){busy=false;await load("bookings");if(currentKey==="bookings")info.textContent+=" · სტატუსი განახლდა.";}
  }catch{if(run===generation&&auth.currentUser?.uid===uid){busy=false;renderRows();info.textContent="ცვლილება ვერ დადასტურდა. გადაამოწმეთ დრო, ჯავშნის სტატუსი და კავშირი.";}}
  finally{busy=false;if(run!==generation&&["bookings","slots","messages","services"].includes(currentKey))renderRows();}
+}
+
+async function publishSlot(row){
+ if(busy||currentKey!=="slots"||!approvedUid||auth.currentUser?.uid!==approvedUid||row.state!=="closed")return;
+ const uid=approvedUid,run=generation;
+ const session=()=>run===generation&&approvedUid===uid&&auth.currentUser?.uid===uid&&currentKey==="slots";
+ if(!window.confirm(row.date+" "+row.time+" — ნამდვილად თავისუფალია? დრო საჯაროდ გამოჩნდება, მაგრამ დაჯავშნა გამორთული დარჩება. გამოიყენეთ მხოლოდ ახალი პანელი; ძველ საიტზე და Firebase Console-ში ამავე დღის განრიგი პარალელურად არ შეცვალოთ."))return;
+ if(!session())return;
+ busy=true;renderRows();
+ try{
+  const guardRef=doc(db,"days","v48-guard-"+row.date),guardSnap=await getDocFromServer(guardRef);
+  const revision=guardSnap.exists()?guardSnap.data().revision:0;
+  if(!Number.isSafeInteger(revision)||revision<0||revision>=Number.MAX_SAFE_INTEGER)throw Error("guard");
+  const daySnap=await getDocsFromServer(query(collection(db,"slots"),where("date","==",row.date),limit(101)));
+  if(!session())return;
+  if(daySnap.size>100||!daySnap.docs.some(d=>d.id===row.id))throw Error("list");
+  const slotRef=doc(db,"slots",row.id);
+  await runTransaction(db,async tx=>{
+   if(!session())throw Error("session");
+   const [profile,guard,slot]=await Promise.all([tx.get(doc(db,"public","profile")),tx.get(guardRef),tx.get(slotRef)]);
+   const p=profile.data(),s=slot.data();
+   if(!profile.exists()||!["bookingEnabled","v32BookingEnabled","contactEnabled","v33ContactEnabled"].every(k=>p[k]===false))throw Error("intake");
+   if((guard.exists()?guard.data().revision:0)!==revision||!slot.exists()||s.state!=="closed"||s.date!==row.date||s.time!==row.time)throw Error("changed");
+   const validId=v=>typeof v==="string"&&v.length>0&&!v.includes("/");
+   const start=s.start?.toMillis?.(),end=start+s.duration*60000;
+   if(!validId(s.ticket)||!validId(s.serviceId)||!Number.isFinite(start)||start<=Date.now()||!Number.isInteger(s.duration)||s.duration<=0||s.duration>720||!/^\d{4}-\d{2}-\d{2}$/.test(s.date)||!/^\d{2}:\d{2}$/.test(s.time)||Date.parse(s.date+"T"+s.time+":00+04:00")!==start||new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tbilisi",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(end-1))!==s.date)throw Error("time");
+   const [offer,booking,...others]=await Promise.all([tx.get(doc(db,"services",s.serviceId)),tx.get(doc(db,"bookings",s.ticket)),...daySnap.docs.filter(d=>d.id!==row.id).map(d=>tx.get(d.ref))]);
+   const service=offer.data();
+   if(!offer.exists()||service.active!==true||service.duration!==s.duration||!Number.isSafeInteger(service.price)||service.price<=0||!["gel","tetri"].includes(p.v32PriceUnit))throw Error("service");
+   if(booking.exists())throw Error("booked");
+   for(const other of others){const q=other.data(),t=q?.start?.toMillis?.();if(!other.exists()||q.date!==s.date||!Number.isFinite(t)||!Number.isInteger(q.duration)||q.duration<=0||q.ticket===s.ticket||start<t+q.duration*60000&&end>t)throw Error("overlap");}
+   tx.update(slotRef,{state:"open"});
+   tx.set(guardRef,{revision:revision+1,date:s.date,updatedAt:serverTimestamp()});
+  });
+  if(session()){busy=false;await load("slots");if(currentKey==="slots")info.textContent+=" · საათი გამოქვეყნდა; დაჯავშნა გამორთულია.";}
+ }catch(e){if(session()){busy=false;renderRows();const reasons={intake:"ჯერ გამორთეთ ოთხივე საჯარო ფორმის პარამეტრი.",service:"მომსახურება უნდა იყოს აქტიური და ფასი / ხანგრძლივობა სწორი.",time:"დრო გასულია ან არასწორია.",booked:"ამ საათს უკვე აქვს ჯავშანი.",overlap:"არსებობს გადაფარვა ან შეუსაბამო ჩანაწერი."};info.textContent="გამოქვეყნება ვერ დადასტურდა. "+(reasons[e.message]||"განაახლეთ სია და შეამოწმეთ კავშირი.");}}
+ finally{busy=false;if(run!==generation&&["slots","messages","services","bookings"].includes(currentKey))renderRows();}
 }
