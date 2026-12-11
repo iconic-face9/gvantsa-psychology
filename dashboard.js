@@ -1,4 +1,4 @@
-import { collection, getDocsFromServer, query, limit, where, doc, runTransaction, Timestamp, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { collection, getDocsFromServer, query, limit, where, doc, runTransaction, Timestamp, serverTimestamp, getDocFromServer } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { auth, db } from "./firebase.js";
 const panel=document.getElementById("dashboard");
 const results=document.getElementById("dashboard-results");
@@ -23,7 +23,7 @@ function weekRange(date){
 weekButton.addEventListener("click",()=>{if(!requestedKey||requestedKey==="services")return;weekMode=!weekMode;if(!day.value)day.value=today();load(requestedKey);});
 function updateWeekButton(){weekButton.textContent=weekMode?"ერთი დღის ნახვა":"კვირის ნახვა";weekButton.setAttribute("aria-pressed",String(weekMode));}
 const draftBox=document.createElement("section");draftBox.hidden=true;draftBox.style.cssText="margin-top:16px;padding:14px;border:1px solid #d5dcd0;border-radius:10px;background:white";
-draftBox.innerHTML='<h3>დახურული სამუშაო საათის დამატება</h3><p>ჩანაწერი მხოლოდ ადმინისტრირების სივრცეში გამოჩნდება. ონლაინ დაჯავშნისთვის არ გაიხსნება.</p><form id="slot-draft-form"><label for="slot-draft-date">თარიღი</label><input id="slot-draft-date" type="date" required><label for="slot-draft-time">დაწყების დრო (თბილისი)</label><input id="slot-draft-time" type="time" required><label for="slot-draft-service">მომსახურება</label><select id="slot-draft-service" required style="width:100%;padding:12px;font:inherit;border:1px solid #8b9c92;border-radius:7px"></select><button type="submit" disabled>დახურული საათის შენახვა</button></form><p id="slot-draft-status" role="status"></p>';
+draftBox.innerHTML='<h3>დახურული სამუშაო საათის დამატება</h3><p>ჩანაწერი მხოლოდ ადმინისტრირების სივრცეში გამოჩნდება. V4.8-ის პარალელური შენახვები დღის მიხედვით კონტროლდება. ონლაინ დაჯავშნისთვის ჯერ არ გაიხსნება.</p><form id="slot-draft-form"><label for="slot-draft-date">თარიღი</label><input id="slot-draft-date" type="date" required><label for="slot-draft-time">დაწყების დრო (თბილისი)</label><input id="slot-draft-time" type="time" required><label for="slot-draft-service">მომსახურება</label><select id="slot-draft-service" required style="width:100%;padding:12px;font:inherit;border:1px solid #8b9c92;border-radius:7px"></select><button type="submit" disabled>დახურული საათის შენახვა</button></form><p id="slot-draft-status" role="status"></p>';
 dateBox.after(draftBox);
 const draftForm=draftBox.querySelector("form"),draftDate=draftBox.querySelector("#slot-draft-date"),draftTime=draftBox.querySelector("#slot-draft-time"),draftService=draftBox.querySelector("select"),draftSubmit=draftBox.querySelector("button"),draftStatus=draftBox.querySelector("#slot-draft-status");
 let draftRun=0,draftBusy=false,draftOffers=[];
@@ -38,14 +38,17 @@ draftForm.addEventListener("submit",async e=>{
  if(!window.confirm(date+" "+time+" · "+offer.duration+" წთ. დახურული ჩანაწერი შეიქმნას?"))return;
  draftBusy=true;draftSubmit.disabled=true;draftStatus.textContent="ინახება…";
  try{
+  const guardRef=doc(db,"days","v48-guard-"+date),guardSnap=await getDocFromServer(guardRef);
+  const guardRevision=guardSnap.exists()?guardSnap.data().revision:0;
+  if(!Number.isSafeInteger(guardRevision)||guardRevision<0||guardRevision>=Number.MAX_SAFE_INTEGER)throw Error("guard");
   const snap=await getDocsFromServer(query(collection(db,"slots"),where("date","==",date),limit(501)));
   if(run!==draftRun||approvedUid!==uid||auth.currentUser?.uid!==uid)return;
   if(snap.size>500)throw Error("limit");
   for(const record of snap.docs){const s=record.data(),a=s.start?.toMillis?.();if(!Number.isFinite(a)||!Number.isInteger(s.duration)||s.duration<=0)throw Error("unverified");if(start<a+s.duration*60000&&end>a)throw Error("overlap");}
   const ref=doc(db,"slots","v34_"+date+"_"+time.replace(":","")),ticket=doc(collection(db,"bookings")).id;
-  await runTransaction(db,async tx=>{if(run!==draftRun||approvedUid!==uid||auth.currentUser?.uid!==uid)throw Error("session");const existing=await tx.get(ref),service=await tx.get(doc(db,"services",offer.id));if(existing.exists()||!service.exists()||service.data().duration!==offer.duration)throw Error("changed");tx.set(ref,{date,time,serviceId:offer.id,duration:offer.duration,start:Timestamp.fromMillis(start),ticket,state:"closed"});});
+  await runTransaction(db,async tx=>{if(run!==draftRun||approvedUid!==uid||auth.currentUser?.uid!==uid)throw Error("session");const existing=await tx.get(ref),service=await tx.get(doc(db,"services",offer.id)),guard=await tx.get(guardRef);if(existing.exists()||!service.exists()||service.data().duration!==offer.duration||(guard.exists()?guard.data().revision:0)!==guardRevision)throw Error("changed");tx.set(ref,{date,time,serviceId:offer.id,duration:offer.duration,start:Timestamp.fromMillis(start),ticket,state:"closed"});tx.set(guardRef,{revision:guardRevision+1,date,updatedAt:serverTimestamp()});});
   if(run===draftRun&&auth.currentUser?.uid===uid){day.value=date;weekMode=false;await load("slots");if(approvedUid===uid&&requestedKey==="slots")draftStatus.textContent="დახურული საათი შენახულია. საჯაროდ არ გამოქვეყნებულა.";}
- }catch{if(run===draftRun)draftStatus.textContent="შენახვა ვერ დადასტურდა. შეამოწმეთ არსებული საათები, გადაფარვა და კავშირი.";}
+ }catch{if(run===draftRun)draftStatus.textContent="შენახვა ვერ დადასტურდა. შესაძლოა განრიგი სხვა სესიაში შეიცვალა ან დრო გადაფარულია. განაახლეთ სია და სცადეთ თავიდან.";}
  finally{draftBusy=false;if(!draftBox.hidden&&draftOffers.length)draftSubmit.disabled=false;}
 });
 const filters=document.getElementById("dashboard-filters");
