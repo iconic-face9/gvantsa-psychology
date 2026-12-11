@@ -20,9 +20,11 @@ form.hidden=!!user;logout.hidden=!user;submit.disabled=false;
 if(!user){status.textContent="შეიყვანეთ არსებული ანგარიშის მონაცემები.";return;}
 status.textContent="ადმინისტრატორის უფლებების შემოწმება…";
 try{
- const role=await getDocFromServer(doc(db,"v2_admin_roles",user.uid));
+ const token=await user.getIdTokenResult();
+ if(token.signInProvider!=="password"){if(check===authCheck)status.textContent="ადმინისტრირებისათვის საჭიროა ელფოსტითა და პაროლით შესვლა.";return;}
+ const role=await getDocFromServer(doc(db,"admins",user.uid));
  if(check!==authCheck || auth.currentUser?.uid!==user.uid)return;
- status.textContent=role.exists() && role.data().role==="admin" && role.data().active===true
+ status.textContent=role.exists()
  ?"ადმინისტრატორის როლი დადასტურდა. მონაცემთა მართვის ფუნქციები ჯერ გამორთულია."
  :"ამ ანგარიშს ადმინისტრატორის როლი არ აქვს.";
 }catch{if(check===authCheck)status.textContent="ადმინისტრატორის უფლებები ვერ დადასტურდა. მონაცემებზე წვდომა გამორთულია.";}
