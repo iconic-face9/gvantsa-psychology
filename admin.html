@@ -11,7 +11,22 @@ try{
 const {auth}=await import("./firebase.js");
 const {signInWithEmailAndPassword,onAuthStateChanged,signOut,setPersistence,browserSessionPersistence}=await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js");
 await setPersistence(auth,browserSessionPersistence);
-onAuthStateChanged(auth,user=>{form.hidden=!!user;logout.hidden=!user;submit.disabled=false;status.textContent=user?"ავტორიზაცია წარმატებულია. ადმინისტრატორის უფლებები ჯერ არ არის შემოწმებული; მონაცემებზე წვდომა გამორთულია.":"შეიყვანეთ არსებული ანგარიშის მონაცემები."},()=>{status.textContent="ავტორიზაციის მდგომარეობა ვერ შემოწმდა.";submit.disabled=true});
+const {db}=await import("./firebase.js");
+const {doc,getDocFromServer}=await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js");
+let authCheck=0;
+onAuthStateChanged(auth,async user=>{
+const check=++authCheck;
+form.hidden=!!user;logout.hidden=!user;submit.disabled=false;
+if(!user){status.textContent="შეიყვანეთ არსებული ანგარიშის მონაცემები.";return;}
+status.textContent="ადმინისტრატორის უფლებების შემოწმება…";
+try{
+ const role=await getDocFromServer(doc(db,"v2_admin_roles",user.uid));
+ if(check!==authCheck || auth.currentUser?.uid!==user.uid)return;
+ status.textContent=role.exists() && role.data().role==="admin" && role.data().active===true
+ ?"ადმინისტრატორის როლი დადასტურდა. მონაცემთა მართვის ფუნქციები ჯერ გამორთულია."
+ :"ამ ანგარიშს ადმინისტრატორის როლი არ აქვს.";
+}catch{if(check===authCheck)status.textContent="ადმინისტრატორის უფლებები ვერ დადასტურდა. მონაცემებზე წვდომა გამორთულია.";}
+},()=>{++authCheck;status.textContent="ავტორიზაციის მდგომარეობა ვერ შემოწმდა.";submit.disabled=true});
 form.addEventListener("submit",async()=>{submit.disabled=true;status.textContent="მიმდინარეობს შესვლა…";try{await signInWithEmailAndPassword(auth,document.getElementById("email").value.trim(),password.value)}catch(e){status.textContent=e.code==="auth/operation-not-allowed"?"ელფოსტით შესვლა ჯერ არ არის ჩართული.":"შესვლა ვერ მოხერხდა. გადაამოწმეთ მონაცემები და კავშირი."}finally{password.value="";submit.disabled=false}});
 logout.addEventListener("click",async()=>{try{await signOut(auth)}catch{status.textContent="გასვლა ვერ მოხერხდა. სცადეთ ხელახლა."}});
 }catch{status.textContent="Firebase ვერ ჩაიტვირთა. გადაამოწმეთ ინტერნეტი და კონფიგურაცია."}
