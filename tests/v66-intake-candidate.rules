@@ -1,4 +1,4 @@
-// V6.6 candidate: emulator only. Requires compatible intake clients; do not deploy yet.
+// V7.0 candidate: emulator only. Requires compatible intake clients; do not deploy yet.
 rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
@@ -11,13 +11,18 @@ service cloud.firestore {
  function intake(flag) {
  let p=profile();
  return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous' && p.v66IntakeGate == true && p[flag] == true &&
- ((flag=='bookingEnabled' && p.v32BookingEnabled==true) || (flag=='contactEnabled' && p.v33ContactEnabled==true))
+ ((flag=='bookingEnabled' && p.v32BookingEnabled==true && p.v70WhatsAppBooking==true) || (flag=='contactEnabled' && p.v33ContactEnabled==true))
  && bounded(p.controller,180) && bounded(p.privacyEmail,254) && bounded(p.retention.ka,2000) && bounded(p.retention.en,2000);
  }
  function sender(d) {
  return d.uid == request.auth.uid && bounded(d.name,90) && bounded(d.email,254)
  && d.email.matches('[^ @]+@[^ @]+[.][^ @]+') && d.language in ['ka','en']
  && d.consent == '1.0' && d.createdAt == request.time;
+ }
+ function bookingSender(d) {
+ return d.uid == request.auth.uid && bounded(d.name,90) && d.phone is string
+ && d.phone.matches('[+][1-9][0-9]{7,14}') && d.language in ['ka','en']
+ && d.consent == '1.1' && d.createdAt == request.time;
  }
  function hasRate(kind,id) {
  let r=getAfter(/databases/$(database)/documents/intakeRate/$(request.auth.uid)).data;
@@ -62,8 +67,8 @@ service cloud.firestore {
  function validBooking(d) {
  let s=get(/databases/$(database)/documents/slots/$(d.slotId)).data;
  let offer=get(/databases/$(database)/documents/services/$(s.serviceId)).data;
- return d.keys().hasOnly(['slotId','day','time','duration','serviceId','serviceName','price','name','email','language','status','consent','createdAt','uid'])
- && sender(d) && d.status == 'requested' && s.ticket == id && s.state == 'open' && s.start > request.time
+ return d.keys().hasOnly(['slotId','day','time','duration','serviceId','serviceName','price','name','phone','language','status','consent','createdAt','uid'])
+ && bookingSender(d) && d.status == 'requested' && s.ticket == id && s.state == 'open' && s.start > request.time
  && offer.active == true && d.serviceId == s.serviceId && d.serviceName == offer.name && d.price == offer.price
  && d.day == s.date && d.time == s.time && d.duration == s.duration && d.duration == offer.duration
  && getAfter(/databases/$(database)/documents/slots/$(d.slotId)).data.state == 'taken' && hasRate('booking',id) && hasGate('booking',id);
