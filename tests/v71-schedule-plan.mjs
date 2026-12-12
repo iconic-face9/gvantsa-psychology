@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {planSchedule,assertNoOverlap} from "../schedule-plan.mjs";
+const p={from:"2099-01-05",to:"2099-01-09",weekdays:[1,2,3,4,5],start:"10:00",end:"13:00",duration:50,gap:10,now:Date.parse("2098-12-01")};
+const rows=planSchedule(p);
+assert.equal(rows.length,15);
+assert.equal(rows[0].time,"10:00");assert.equal(rows[1].time,"11:00");assert.equal(rows[2].time,"12:00");
+assert.equal(new Set(rows.map(x=>x.id)).size,rows.length);
+assert.equal(rows[0].ms,Date.parse(rows[0].date+"T10:00:00+04:00"));
+assert.throws(()=>planSchedule({...p,to:"2099-02-01"}),/range/);
+assert.throws(()=>planSchedule({...p,weekdays:[]}),/input/);
+assert.throws(()=>planSchedule({...p,start:"14:00"}),/range/);
+assert.throws(()=>planSchedule({...p,now:Date.parse("2100-01-01")}),/past/);
+assert.throws(()=>planSchedule({...p,from:"2099-02-30"}),/input/);
+assert.throws(()=>planSchedule({...p,duration:1,gap:0}),/limit/);
+assert.throws(()=>assertNoOverlap(rows,[{ms:rows[0].ms+60000,duration:5}]),/overlap/);
+assert.throws(()=>assertNoOverlap(rows,[{ms:NaN,duration:50}]),/unverified/);
+assert.doesNotThrow(()=>assertNoOverlap(rows,[{ms:rows[0].ms-60000,duration:1}]));
+console.log("PASS: workday selection, duration/gap, limits, invalid dates, overlaps and Tbilisi time");
