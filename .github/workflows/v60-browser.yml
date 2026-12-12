@@ -21,3 +21,4 @@ jobs:
           node tests/v60-browser.mjs
           node tests/v64-history-browser.mjs
           node tests/v65-intake-browser.mjs
+          node tests/v71-schedule-plan.mjs
