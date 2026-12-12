@@ -18,7 +18,7 @@ try{
   if(u.origin==="https://www.gstatic.com"){
    if(u.pathname.endsWith("/firebase-auth.js"))return route.fulfill({contentType:"text/javascript",headers:{"access-control-allow-origin":"*"},body:authModule});
    if(u.pathname.endsWith("/firebase-firestore.js")){
-    const fs=baseFS+'export async function getDocFromServer(ref){if(ref.parts[0]==="admins")return {exists:()=>'+approved+'};if(ref.parts[0]==="historicalReports"){globalThis.fixtureReads=(globalThis.fixtureReads||0)+1;return {exists:()=>true,data:()=>({source:"owner_records",asOf:"2026-12-12",rateGel:10,counts:{"2026-07":1,"2026-08":2,"2026-09":3,"2026-10":4,"2026-11":5,"2026-12":6}})}}throw Error("unexpected doc");}';
+    const fs=baseFS+"export function onSnapshot(q,options,cb,err){globalThis.fixtureAlert=(ids,fromCache=false,hasPendingWrites=false)=>cb({size:ids.length,docs:ids.map(id=>({id})),metadata:{fromCache,hasPendingWrites}});globalThis.fixtureAlertError=()=>err(Error(\"fixture disconnect\"));return ()=>{globalThis.fixtureAlert=null;globalThis.fixtureAlertError=null;globalThis.fixtureUnsubs=(globalThis.fixtureUnsubs||0)+1;};}"+'export async function getDocFromServer(ref){if(ref.parts[0]==="admins")return {exists:()=>'+approved+'};if(ref.parts[0]==="historicalReports"){globalThis.fixtureReads=(globalThis.fixtureReads||0)+1;return {exists:()=>true,data:()=>({source:"owner_records",asOf:"2026-12-12",rateGel:10,counts:{"2026-07":1,"2026-08":2,"2026-09":3,"2026-10":4,"2026-11":5,"2026-12":6}})}}throw Error("unexpected doc");}';
     return route.fulfill({contentType:"text/javascript",headers:{"access-control-allow-origin":"*"},body:fs});
    }
   }
@@ -26,8 +26,30 @@ try{
  });
  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
  const url="http://127.0.0.1:8765/admin.html";
+ await page.addInitScript(()=>{
+ window.AudioContext=class{state="running";currentTime=0;destination={};resume(){return Promise.resolve();}close(){this.state="closed";return Promise.resolve();}createOscillator(){return {frequency:{},connect(){},start(){globalThis.fixtureBeeps=(globalThis.fixtureBeeps||0)+1;},stop(){}};}createGain(){return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}};
+ });
  await page.goto(url);
  await page.waitForFunction(()=>!document.getElementById("dashboard").hidden);
+ await page.locator("#live-alert-toggle").click();
+ await page.waitForFunction(()=>typeof globalThis.fixtureAlert==="function");
+ await page.evaluate(()=>globalThis.fixtureAlert(["old"]));
+ assert.equal(await page.evaluate(()=>globalThis.fixtureBeeps||0),0);
+ await page.evaluate(()=>globalThis.fixtureAlert(["old","new"],true));
+ assert.equal(await page.evaluate(()=>globalThis.fixtureBeeps||0),0);
+ await page.evaluate(()=>globalThis.fixtureAlert(["old","new"]));
+ assert.equal(await page.evaluate(()=>globalThis.fixtureBeeps||0),1);
+ assert.equal(await page.locator("#live-alert-open").isVisible(),true);
+ await page.evaluate(()=>globalThis.fixtureAlert(["old","new"]));
+ assert.equal(await page.evaluate(()=>globalThis.fixtureBeeps||0),1);
+ await page.locator("#live-alert-toggle").click();
+ assert.equal(await page.evaluate(()=>globalThis.fixtureAlert),null);
+ await page.locator("#live-alert-toggle").click();
+ await page.waitForFunction(()=>typeof globalThis.fixtureAlert==="function");
+ await page.evaluate(()=>globalThis.fixtureAlertError());
+ assert.equal(await page.evaluate(()=>globalThis.fixtureAlert),null);
+ await page.locator("#live-alert-toggle").click();
+ await page.waitForFunction(()=>typeof globalThis.fixtureAlert==="function");
  await page.locator("#finance-open").click();
  await page.waitForFunction(()=>!document.getElementById("historical-body").hidden);
  assert.equal(await page.locator("#historical-count").textContent(),"21");
@@ -41,6 +63,7 @@ try{
  assert.match(await page.locator(".historical-chart-label strong").last().textContent(),/60/);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.locator("#logout").click();
+ assert.equal(await page.evaluate(()=>globalThis.fixtureAlert),null);
  assert.equal(await page.locator("#historical-body").isVisible(),false);
  assert.equal(await page.locator(".historical-month").count(),0);
  assert.equal(await page.locator(".historical-chart-row").count(),0);
