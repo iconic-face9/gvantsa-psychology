@@ -1,3 +1,4 @@
+import {planSchedule,assertNoOverlap} from "./schedule-plan.mjs?v=7.1";
 import { collection, getDocsFromServer, query, limit, where, doc, runTransaction, Timestamp, serverTimestamp, getDocFromServer } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { auth, db } from "./firebase.js";
 const panel=document.getElementById("dashboard");
@@ -30,10 +31,49 @@ draftBox.innerHTML='<h3>დახურული სამუშაო საა
 dateBox.after(draftBox);
 const draftForm=draftBox.querySelector("form"),draftDate=draftBox.querySelector("#slot-draft-date"),draftTime=draftBox.querySelector("#slot-draft-time"),draftService=draftBox.querySelector("select"),draftSubmit=draftBox.querySelector("button"),draftStatus=draftBox.querySelector("#slot-draft-status");
 let draftRun=0,draftBusy=false,draftOffers=[];
-function hideDraft(){draftRun++;draftBox.hidden=true;draftOffers=[];draftForm.reset();draftService.replaceChildren();draftSubmit.disabled=true;draftStatus.textContent="";}
-async function showDraft(){hideDraft();const uid=approvedUid,run=++draftRun;if(!uid||auth.currentUser?.uid!==uid)return;draftBox.hidden=false;draftDate.min=today();draftDate.value=day.value||today();draftStatus.textContent="მომსახურებები იტვირთება…";try{const snap=await getDocsFromServer(query(collection(db,"services"),limit(101)));if(run!==draftRun||auth.currentUser?.uid!==uid||approvedUid!==uid)return;if(snap.size>100){draftStatus.textContent="მომსახურებების სია არასრულია.";return;}draftOffers=snap.docs.map(s=>({id:s.id,name:s.data().name,duration:s.data().duration})).filter(s=>Number.isInteger(s.duration)&&s.duration>0&&s.duration<=720);for(const offer of draftOffers)draftService.add(new Option(value(offer.name)+" · "+offer.duration+" წთ",offer.id));draftSubmit.disabled=!draftOffers.length||draftBusy;draftStatus.textContent=draftOffers.length?"":"ჯერ დაამატეთ მომსახურება.";}catch{if(run===draftRun)draftStatus.textContent="მომსახურებები ვერ ჩაიტვირთა.";}}
+
+draftBox.insertAdjacentHTML("beforeend","<hr><h3>სამუშაო საათების ჯგუფურად შექმნა</h3><p>აირჩიეთ რეალური სამუშაო დღეები და საათები. მაქსიმუმ 14 დღე და 100 სესია. გადაფარვისას არცერთი ჩანაწერი არ შეიქმნება.</p><form id=\"bulk-form\"><label>პირველი თარიღი<input type=\"date\" id=\"bulk-from\" required></label><label>ბოლო თარიღი<input type=\"date\" id=\"bulk-to\" required></label><fieldset style=\"border:0;padding:0\"><legend>სამუშაო დღეები</legend><div style=\"display:flex;flex-wrap:wrap;gap:10px\"><label style=\"display:inline-flex;align-items:center;gap:4px\"><input type=\"checkbox\" name=\"bulk-day\" value=\"0\">კვ</label><label style=\"display:inline-flex;align-items:center;gap:4px\"><input type=\"checkbox\" name=\"bulk-day\" value=\"1\">ორ</label><label style=\"display:inline-flex;align-items:center;gap:4px\"><input type=\"checkbox\" name=\"bulk-day\" value=\"2\">სამ</label><label style=\"display:inline-flex;align-items:center;gap:4px\"><input type=\"checkbox\" name=\"bulk-day\" value=\"3\">ოთხ</label><label style=\"display:inline-flex;align-items:center;gap:4px\"><input type=\"checkbox\" name=\"bulk-day\" value=\"4\">ხუთ</label><label style=\"display:inline-flex;align-items:center;gap:4px\"><input type=\"checkbox\" name=\"bulk-day\" value=\"5\">პარ</label><label style=\"display:inline-flex;align-items:center;gap:4px\"><input type=\"checkbox\" name=\"bulk-day\" value=\"6\">შაბ</label></div></fieldset><label>დაწყება<input type=\"time\" id=\"bulk-start\" required></label><label>დასრულება<input type=\"time\" id=\"bulk-end\" required></label><label>შესვენება (წუთი)<input type=\"number\" id=\"bulk-gap\" min=\"0\" max=\"120\" value=\"10\" required></label><label>მომსახურება<select id=\"bulk-service\" required></select></label><label style=\"display:flex;gap:8px\"><input type=\"checkbox\" id=\"bulk-public\">დაუყოვნებლივ გამოქვეყნება (მხოლოდ გამორთული საჯარო ფორმების დროს)</label><button type=\"submit\">გადახედვა და შენახვა</button></form><p id=\"bulk-status\" role=\"status\"></p>");
+const bulkForm=draftBox.querySelector("#bulk-form"),bulkService=draftBox.querySelector("#bulk-service"),bulkStatus=draftBox.querySelector("#bulk-status");
+let bulkBusy=false;
+bulkForm.addEventListener("submit",async e=>{
+ e.preventDefault();if(bulkBusy||draftBusy||draftBox.hidden||requestedKey!=="slots"||!approvedUid||auth.currentUser?.uid!==approvedUid)return;
+ const uid=approvedUid,run=draftRun,active=()=>run===draftRun&&approvedUid===uid&&auth.currentUser?.uid===uid&&!draftBox.hidden;
+ const offer=draftOffers.find(s=>s.id===bulkService.value),pub=draftBox.querySelector("#bulk-public").checked;
+ if(!offer)return;
+ let planned;
+ try{planned=planSchedule({from:draftBox.querySelector("#bulk-from").value,to:draftBox.querySelector("#bulk-to").value,weekdays:[...bulkForm.querySelectorAll('input[name="bulk-day"]:checked')].map(n=>Number(n.value)),start:draftBox.querySelector("#bulk-start").value,end:draftBox.querySelector("#bulk-end").value,duration:offer.duration,gap:Number(draftBox.querySelector("#bulk-gap").value)});}catch{bulkStatus.textContent="შეამოწმეთ თარიღები, სამუშაო დღეები, დრო და რაოდენობა.";return;}
+ if(!window.confirm(planned.length+" რეალური თავისუფალი საათი · "+planned[0].date+" "+planned[0].time+" — "+planned.at(-1).date+" "+planned.at(-1).time+" · "+(pub?"გამოქვეყნდება":"დახურული დარჩება")+". ნამდვილად ხელმისაწვდომია?"))return;
+ if(!active())return;
+ bulkBusy=true;bulkForm.querySelector("button").disabled=true;draftSubmit.disabled=true;bulkStatus.textContent="მოწმდება და ინახება…";
+ try{
+ const dates=[...new Set(planned.map(p=>p.date))];
+ const guards=await Promise.all(dates.map(async date=>{const ref=doc(db,"days","v48-guard-"+date),snap=await getDocFromServer(ref),revision=snap.exists()?snap.data().revision:0;if(!Number.isSafeInteger(revision)||revision<0||revision>=Number.MAX_SAFE_INTEGER)throw Error("guard");return {date,ref,revision};}));
+ const dayRows=await Promise.all(dates.map(async date=>{const snap=await getDocsFromServer(query(collection(db,"slots"),where("date","==",date),limit(501)));if(snap.size>500)throw Error("limit");return snap.docs;}));
+ const existing=dayRows.flat();if(existing.length>200)throw Error("limit");
+ assertNoOverlap(planned,existing.map(d=>({ms:d.data().start?.toMillis?.(),duration:d.data().duration})));
+ const items=planned.map(p=>({...p,ref:doc(db,"slots",p.id),ticket:doc(collection(db,"bookings")).id}));
+ await runTransaction(db,async tx=>{
+ if(!active())throw Error("session");
+ const [profile,service,...rest]=await Promise.all([tx.get(doc(db,"public","profile")),tx.get(doc(db,"services",offer.id)),...guards.map(g=>tx.get(g.ref)),...items.map(p=>tx.get(p.ref)),...existing.map(d=>tx.get(d.ref))]);
+ const p=profile.data(),o=service.data();
+ if(!profile.exists()||!service.exists()||o.duration!==offer.duration||o.active!==true||!Number.isSafeInteger(o.price)||o.price<=0||!["gel","tetri"].includes(p.v32PriceUnit))throw Error("service");
+ if(pub&&!["bookingEnabled","v32BookingEnabled","contactEnabled","v33ContactEnabled"].every(k=>p[k]===false))throw Error("intake");
+ if(guards.some((g,i)=>(rest[i].exists()?rest[i].data().revision:0)!==g.revision)||items.some((x,i)=>rest[guards.length+i].exists()||x.ms<=Date.now()))throw Error("changed");
+ const fresh=rest.slice(guards.length+items.length);
+ if(fresh.some(d=>!d.exists()))throw Error("changed");
+ assertNoOverlap(planned,fresh.map(d=>({ms:d.data().start?.toMillis?.(),duration:d.data().duration})));
+ for(const x of items)tx.set(x.ref,{date:x.date,time:x.time,serviceId:offer.id,duration:x.duration,start:Timestamp.fromMillis(x.ms),ticket:x.ticket,state:pub?"open":"closed"});
+ for(const g of guards)tx.set(g.ref,{date:g.date,revision:g.revision+1,updatedAt:serverTimestamp()});
+ });
+ if(active()){day.value=planned[0].date;weekMode=false;await load("slots");if(approvedUid===uid&&requestedKey==="slots")bulkStatus.textContent=planned.length+" საათი "+(pub?"გამოქვეყნდა":"შენახულია დახურულად")+". ონლაინ ფორმები არ შეცვლილა.";}
+ }catch(e){if(active())bulkStatus.textContent="შენახვა ვერ დადასტურდა. "+(e.message==="intake"?"გამორთეთ ოთხივე საჯარო ფორმა.":e.message==="overlap"?"არსებული საათების გადაფარვა.":"განაახლეთ განრიგი და გადაამოწმეთ მონაცემები.");}
+ finally{bulkBusy=false;bulkForm.querySelector("button").disabled=false;if(!draftBox.hidden&&draftOffers.length)draftSubmit.disabled=false;}
+});
+
+function hideDraft(){draftRun++;draftBox.hidden=true;draftOffers=[];draftForm.reset();bulkForm.reset();bulkService.replaceChildren();bulkStatus.textContent="";draftService.replaceChildren();draftSubmit.disabled=true;draftStatus.textContent="";}
+async function showDraft(){hideDraft();const uid=approvedUid,run=++draftRun;if(!uid||auth.currentUser?.uid!==uid)return;draftBox.hidden=false;draftDate.min=today();draftDate.value=day.value||today();for(const id of ["bulk-from","bulk-to"]){const input=draftBox.querySelector("#"+id);input.min=today();input.value=draftDate.value;}draftStatus.textContent="მომსახურებები იტვირთება…";try{const snap=await getDocsFromServer(query(collection(db,"services"),limit(101)));if(run!==draftRun||auth.currentUser?.uid!==uid||approvedUid!==uid)return;if(snap.size>100){draftStatus.textContent="მომსახურებების სია არასრულია.";return;}draftOffers=snap.docs.map(s=>({id:s.id,name:s.data().name,duration:s.data().duration})).filter(s=>Number.isInteger(s.duration)&&s.duration>0&&s.duration<=720);for(const offer of draftOffers){draftService.add(new Option(value(offer.name)+" · "+offer.duration+" წთ",offer.id));bulkService.add(new Option(value(offer.name)+" · "+offer.duration+" წთ",offer.id));}draftSubmit.disabled=!draftOffers.length||draftBusy;draftStatus.textContent=draftOffers.length?"":"ჯერ დაამატეთ მომსახურება.";}catch{if(run===draftRun)draftStatus.textContent="მომსახურებები ვერ ჩაიტვირთა.";}}
 draftForm.addEventListener("submit",async e=>{
- e.preventDefault();if(draftBusy||draftBox.hidden||requestedKey!=="slots"||!approvedUid||auth.currentUser?.uid!==approvedUid)return;
+ e.preventDefault();if(bulkBusy||draftBusy||draftBox.hidden||requestedKey!=="slots"||!approvedUid||auth.currentUser?.uid!==approvedUid)return;
  const uid=approvedUid,run=draftRun,date=draftDate.value,time=draftTime.value,offer=draftOffers.find(s=>s.id===draftService.value);
  if(!offer||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time))return;
  const start=Date.parse(date+"T"+time+":00+04:00"),end=start+offer.duration*60000;
