@@ -1,0 +1,19 @@
+name: V7.3 push syntax and dependency checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  push-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --check push-backend/server.mjs && node --check firebase-messaging-sw.js && node --input-type=module --check < push-client.js && node --input-type=module --check < push-config.js
+      - run: npm install --ignore-scripts --no-package-lock --prefix push-backend
+      - run: node --input-type=module -e "import {getMessaging} from 'firebase-admin/messaging'; import {getAppCheck} from 'firebase-admin/app-check'; import {getFirestore} from 'firebase-admin/firestore'; if (![getMessaging,getAppCheck,getFirestore].every(x=>typeof x==='function')) process.exit(1)"
+        working-directory: push-backend
