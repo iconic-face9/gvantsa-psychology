@@ -26,7 +26,11 @@ try{
   await page.goto(base+"/booking.html?lang=en");
   await page.locator("#request").waitFor({state:"visible"});
   await page.locator("#service").selectOption("fixture-service");
-  await page.locator("#slot").selectOption("fixture-slot");
+  assert.equal(await page.locator("#calendar-box").isVisible(),true);
+  assert.equal(await page.locator('[data-date="2099-01-02"]').isDisabled(),true);
+  await page.locator('[data-date="2099-01-01"]').click();
+  await page.locator('[data-slot="fixture-slot"]').click();
+  assert.equal(await page.locator("#slot").inputValue(),"fixture-slot");
   await page.locator("#name").fill("Fixture User");
   await page.locator("#phone").fill("+1 202 555 0123");
   await page.locator("#consent").check();
