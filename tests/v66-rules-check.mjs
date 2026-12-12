@@ -6,7 +6,7 @@ const projectId='demo-gvantsa-v43';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8080','Must use local emulator');
 const env=await initializeTestEnvironment({projectId,firestore:{host:'127.0.0.1',port:8080,rules:readFileSync('tests/v66-intake-candidate.rules','utf8')}});
 const names={ka:'Test service',en:'Test service'};
-const profile={controller:'Test controller',privacyEmail:'test@example.invalid',retention:{ka:'Test',en:'Test'},bookingEnabled:true,contactEnabled:true,v32BookingEnabled:true,v33ContactEnabled:true,v66IntakeGate:true,v32PriceUnit:'gel'};
+const profile={controller:'Test controller',privacyEmail:'test@example.invalid',retention:{ka:'Test',en:'Test'},bookingEnabled:true,contactEnabled:true,v32BookingEnabled:true,v33ContactEnabled:true,v66IntakeGate:true,v70WhatsAppBooking:true,v32PriceUnit:'gel'};
 const dbA=env.authenticatedContext('test-a',{firebase:{sign_in_provider:'anonymous'}}).firestore();
 const dbB=env.authenticatedContext('test-b',{firebase:{sign_in_provider:'anonymous'}}).firestore();
 const admin=env.authenticatedContext('test-admin',{firebase:{sign_in_provider:'password'}}).firestore();
@@ -28,7 +28,7 @@ async function seed(flags={}){
 }
 function booking(db,uid,slot='a',override={},gate=true){
  const id='ticket-'+slot,batch=writeBatch(db);
- batch.set(doc(db,'bookings',id),{slotId:slot,day:'2099-01-01',time:'12:00',duration:50,serviceId:'test-service',serviceName:names,price:75,name:'Synthetic tester',email:'test@example.invalid',language:'en',status:'requested',consent:'1.0',createdAt:serverTimestamp(),uid,...override});
+ batch.set(doc(db,'bookings',id),{slotId:slot,day:'2099-01-01',time:'12:00',duration:50,serviceId:'test-service',serviceName:names,price:75,name:'Synthetic tester',phone:'+12025550123',language:'en',status:'requested',consent:'1.1',createdAt:serverTimestamp(),uid,...override});
  batch.update(doc(db,'slots',slot),{state:'taken'});
  batch.set(doc(db,'intakeRate',uid),{kind:'booking',record:id,at:serverTimestamp()});
  if(gate)batch.set(doc(db,'intakeGate','booking'),{uid,record:id,at:serverTimestamp()});
@@ -106,6 +106,14 @@ try{
  await assertFails(message(dbB,'test-b','legacy',{},false));
  await assertFails(setDoc(doc(dbA,'intakeGate','booking'),{uid:'test-a',record:'fake',at:serverTimestamp()}));
  await assertFails(message(stranger,'test-stranger'));
+ });
+ await check('WhatsApp schema and release flag',async()=>{
+ await seed();
+ await assertFails(booking(dbA,'test-a','a',{phone:'123'}));
+ await assertFails(booking(dbA,'test-a','a',{email:'test@example.invalid'}));
+ await assertFails(booking(dbA,'test-a','a',{consent:'1.0'}));
+ await seed({v70WhatsAppBooking:false});
+ await assertFails(booking(dbA,'test-a'));
  });
  await check('release gate disabled',async()=>{
  await seed({v66IntakeGate:false});
