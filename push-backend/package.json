@@ -1,0 +1,17 @@
+{
+  "name": "gvantsa-private-push",
+  "version": "7.3.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "firebase-admin": "13.6.0",
+    "express": "5.1.0"
+  }
+}
